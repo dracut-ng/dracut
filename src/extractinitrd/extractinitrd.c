@@ -430,7 +430,7 @@ static bool wait_for_child(pid_t pid, const char *program)
         } while (w < 0 && errno == EINTR);
 
         if (w != pid) {
-                warnx("waitpid on %s failed", program);
+                warn("waitpid on %s failed", program);
                 return false;
         }
         if (WIFEXITED(wstatus)) {
