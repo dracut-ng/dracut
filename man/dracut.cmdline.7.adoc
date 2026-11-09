@@ -1008,6 +1008,11 @@ never gives them up, and records them in _/run/nvme/pre-os.conf.d_. In the
 real root, nvme-discoverd keeps these connections up; it never disconnects
 them.
 
+If the initramfs connected controllers with the owner _pre-os_, the system
+returns to the initramfs at shutdown, which disconnects them after the root
+filesystem is unmounted. nvme-cli 3.0 to 3.2 record NBFT connections with the
+owner _nbft_; they are disconnected the same way.
+
 NBD
 ~~~
 Requires the dracut 'nbd' module.
