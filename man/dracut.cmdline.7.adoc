@@ -1001,6 +1001,13 @@ rd.nvmf.discover=fc,nn-0x201700a05634f5bf:pn-0x201900a05634f5bf,nn-0x200000109b5
     is to be used rather than regular NVMe discovery. It takes precedence
     over all other _rd.nvmf.discover=_ arguments.
 
+If nvme-cli supports the pre-OS model (_nvme connect-all --owner=pre-os_,
+nvme-cli 3.3 and later), the nvmf module connects all controllers with the
+owner _pre-os_. nvme connects them with _ctrl_loss_tmo=-1_, so the kernel
+never gives them up, and records them in _/run/nvme/pre-os.conf.d_. In the
+real root, nvme-discoverd keeps these connections up; it never disconnects
+them.
+
 NBD
 ~~~
 Requires the dracut 'nbd' module.
