@@ -152,10 +152,15 @@ install() {
 
     install_all_kbd() {
         local _src _line
+        local -a _files
 
         for _src in "${KBDSUBDIRS[@]}"; do
+            # an empty subdirectory leaves the glob unexpanded and makes
+            # $DRACUT_CP fail on the literal pattern; skip the copy
+            _files=("${dracutsysrootdir-}${kbddir}/$_src"/*)
             inst_dir "${kbddir}/$_src"
-            $DRACUT_CP -L -t "${initdir}/${kbddir}/$_src" "${dracutsysrootdir-}${kbddir}/$_src"/*
+            [[ -e ${_files[0]} || -L ${_files[0]} ]] || continue
+            $DRACUT_CP -L -t "${initdir}/${kbddir}/$_src" "${_files[@]}"
         done
 
         # remove unnecessary files
