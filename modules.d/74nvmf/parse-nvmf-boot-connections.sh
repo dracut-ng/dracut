@@ -120,14 +120,21 @@ nbft_check_empty_address() {
     esac
 }
 
-# pre-OS model with systemd-networkd: the HFI keeps its name, its .network
-# matches the MAC address (systemd-network-generator matches an ip= by name
-# only). Otherwise the HFI is renamed to nbftN and gets an ip=.
+# pre-OS model: the HFI keeps its name. NetworkManager reads the NBFT
+# itself (nm), or its .network matches the MAC address (networkd;
+# systemd-network-generator matches an ip= by name only). Otherwise the
+# HFI is renamed to nbftN and gets an ip=.
 nbft_set_naming() {
     [ -z "$nbft_naming" ] || return 0
     nbft_naming=rename
+    if getargbool 0 rd.nvmf.nm; then
+        nbft_naming="nm"
+        return 0
+    fi
     nvme connect-all --help 2>&1 | grep -q 'pre-os' || return 0
-    if [ -x /usr/lib/systemd/systemd-networkd ]; then
+    if [ -e /usr/lib/dracut/nvmf-nm-reads-nbft ] && ! getarg rd.nvmf.nm > /dev/null; then
+        nbft_naming="nm"
+    elif [ -x /usr/lib/systemd/systemd-networkd ]; then
         nbft_naming=networkd
     fi
 }
@@ -273,7 +280,8 @@ nbft_parse() {
 
     nbft_json=$(nvme nbft show --hfi --output-format=json) || return 0
     n_nbft=$(nbft_run_jq ". | length" "$nbft_json") || return 0
-    if [ "$n_nbft" -gt 0 ] && getargbool 0 rd.nvmf.nm; then
+    nbft_set_naming
+    if [ "$n_nbft" -gt 0 ] && [ "$nbft_naming" = nm ]; then
         # nm-initrd-generator will take care of the interface setup.
         # We set valid_nbft_entry_found to enable netroot (see below).
         : > /tmp/valid_nbft_entry_found

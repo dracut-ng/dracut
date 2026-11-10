@@ -980,10 +980,13 @@ Without _rd.nvmf.nm_, the network interfaces of the NBFT are renamed to
 ++nbft0++ etc., except with the pre-OS model (see below):
 +
 --
+* NetworkManager: _rd.nvmf.nm_ is the default if the nm-initrd-generator of
+  the initramfs can load libnvme (libnvme3.so.1 for nvme-cli 3). With
+  _rd.nvmf.nm=0_, the interfaces are renamed.
 * systemd-networkd: the interfaces keep their names. Their network
   configuration matches them by MAC address, and VLAN interfaces on them are
   named ++nbft0.10++ etc.
-* NetworkManager, network-legacy: the interfaces are renamed.
+* network-legacy: the interfaces are renamed.
 --
 
 **rd.nvmf.hostnqn=**__<hostNQN>__::
