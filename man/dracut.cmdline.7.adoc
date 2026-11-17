@@ -975,6 +975,16 @@ Requires the dracut 'nvmf' module.
     that the network interfaces generated from the NBFT will have regular
     interface names rather than ++nbft0++ etc. *This requires NetworkManager
     1.54.0 or higher*.
++
+Without _rd.nvmf.nm_, the network interfaces of the NBFT are renamed to
+++nbft0++ etc., except with the pre-OS model (see below):
++
+--
+* systemd-networkd: the interfaces keep their names. Their network
+  configuration matches them by MAC address, and VLAN interfaces on them are
+  named ++nbft0.10++ etc.
+* NetworkManager, network-legacy: the interfaces are renamed.
+--
 
 **rd.nvmf.hostnqn=**__<hostNQN>__::
     NVMe host NQN to use
