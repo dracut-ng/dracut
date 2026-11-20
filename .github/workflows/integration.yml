@@ -99,6 +99,7 @@ jobs:
                     - '80'
                     - '81'
                     - '83'
+                    - '84'
                 exclude:
                     # https://github.com/void-linux/void-packages/issues/62317
                     - container: void:latest
