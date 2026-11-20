@@ -54,6 +54,7 @@ jobs:
                     - "80"
                     - "82"
                     - "83"
+                    - "84"
                 exclude:
                     # https://github.com/void-linux/void-packages/issues/62317
                     - container: void:latest
@@ -113,6 +114,7 @@ jobs:
                     - "80"
                     - "82"
                     - "83"
+                    - "84"
                 exclude:
                     # btrfs kernel module is not available on CentOS Stream 10
                     - container: centos:latest
@@ -157,6 +159,7 @@ jobs:
                     - "80"
                     - "82"
                     - "83"
+                    - "84"
         container:
             image: ghcr.io/dracut-ng/${{ matrix.container }}
             options: '--device=/dev/kvm --privileged'
