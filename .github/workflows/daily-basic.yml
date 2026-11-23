@@ -104,6 +104,7 @@ jobs:
                     - '80'
                     - '82'
                     - '83'
+                    - '84'
                 exclude:
                     # cpio is not installed on Debian/Ubuntu
                     - container: debian:sid
