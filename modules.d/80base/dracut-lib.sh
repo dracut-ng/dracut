@@ -148,8 +148,7 @@ getcmdline() {
 getarg() {
     debug_off
     local _deprecated='' _newoption=''
-    CMDLINE=$(getcmdline)
-    export CMDLINE
+    getcmdline > /dev/null
     while [ $# -gt 0 ]; do
         case $1 in
             -d)
@@ -267,8 +266,7 @@ getargnum() {
 
 getargs() {
     debug_off
-    CMDLINE=$(getcmdline)
-    export CMDLINE
+    getcmdline > /dev/null
     local _val _i _gfound="" _deprecated=""
     unset _val
     _newoption="$1"
