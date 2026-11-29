@@ -4,8 +4,10 @@
 
 check() {
     if [[ $hostonly_mode == "strict" ]]; then
-        dwarn "hwdb: module not automatically included in strict hostonly" \
-            "mode, udev rules that use the built-in hwdb program will fail."
+        # Only warn if the module is not explicitly requested
+        [[ " $dracutmodules $add_dracutmodules $force_add_dracutmodules $prefer_dracutmodules " != *\ hwdb\ * ]] \
+            && dwarn "hwdb: module not automatically included in strict hostonly" \
+                "mode, udev rules that use the built-in hwdb program will fail."
         return 255
     fi
 
