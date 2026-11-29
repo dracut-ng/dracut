@@ -100,9 +100,15 @@ install() {
             [[ $_mapper == \#* ]] && continue
             [[ $_dev ]] || continue
 
-            _dev=$(expand_persistent_dev "$_dev")
+            # the expanded path is only used to find the device; LABEL= and
+            # PARTLABEL= stay as written, the initrd resolves and escapes them
+            _devpath=$(expand_persistent_dev "$_dev")
+            case "$_dev" in
+                LABEL=* | PARTLABEL=*) ;;
+                *) _dev=$_devpath ;;
+            esac
 
-            echo "$_dev $(blkid "$_dev" -s UUID -o value)" >> "${initdir}/etc/block_uuid.map"
+            echo "$_dev $(blkid "$_devpath" -s UUID -o value)" >> "${initdir}/etc/block_uuid.map"
 
             # loop through the options to check for the force option
             luksoptions=${_luksoptions}
@@ -129,7 +135,7 @@ install() {
             else
                 for _hdev in "${!host_fs_types[@]}"; do
                     [[ ${host_fs_types[$_hdev]} == "crypto_LUKS" ]] || continue
-                    if [[ $_hdev -ef $_dev ]] || [[ /dev/block/$_hdev -ef $_dev ]]; then
+                    if [[ $_hdev -ef $_devpath ]] || [[ /dev/block/$_hdev -ef $_devpath ]]; then
                         echo "$_mapper $_dev $_luksfile $_luksoptions"
                         break
                     fi
