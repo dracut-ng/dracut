@@ -17,7 +17,7 @@ check() {
 depends() {
 
     # This module has external dependency on other module(s).
-    echo systemd systemd-veritysetup
+    echo systemd systemd-modules-load systemd-veritysetup
     # Return 0 to include the dependent module(s) in the initramfs.
     return 0
 
@@ -26,7 +26,7 @@ depends() {
 # Install kernel module(s).
 installkernel() {
     hostonly=$(optional_hostonly) instmods -s erofs ext4 squashfs
-    hostonly='' instmods loop
+    hostonly='' instmods loop overlay
 }
 
 # Install the required file(s) and directories for the module in the initramfs.
@@ -64,6 +64,20 @@ install() {
         if [[ -e "$initdir$systemdsystemunitdir"/"$i" ]]; then
             $SYSTEMCTL -q --root "$initdir" enable "$i"
         fi
+    done
+
+    # systemd-{confext,sysext} merge the extensions using overlayfs. If both
+    # services trigger the overlay module autoload concurrently, one of them
+    # may try to mount before overlayfs is registered and fail with ENODEV.
+    # Load the overlay module before starting either service.
+    for i in systemd-confext${_suffix}.service systemd-sysext${_suffix}.service; do
+        [[ -e "$initdir$systemdsystemunitdir/$i" ]] || continue
+        mkdir -p "$initdir$systemdsystemunitdir/$i.d"
+        printf '%s\n' \
+            '[Unit]' \
+            'Wants=modprobe@overlay.service' \
+            'After=modprobe@overlay.service' \
+            > "$initdir$systemdsystemunitdir/$i.d/50-dracut-overlay.conf"
     done
 
     # Install the hosts local user configurations if enabled.
