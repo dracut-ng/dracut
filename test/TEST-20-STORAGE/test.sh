@@ -118,6 +118,44 @@ test_makeroot() {
     echo "MAKEROOT END: $test_name [OK]"
 }
 
+# The hostonly filter of /etc/crypttab always keeps entries marked force or
+# x-initrd.attach. UUID=, PARTUUID= and ID= are written as /dev/disk/by-*
+# paths (also when quoted), LABEL= and PARTLABEL= are kept as written.
+# The test host has no matching LUKS device, so only those entries are kept.
+test_crypttab_filter() {
+    local ret=0
+
+    # do not touch an existing crypttab of the host
+    if [ -e /etc/crypttab ]; then
+        echo "/etc/crypttab exists, skipping the crypttab filter test"
+        return 0
+    fi
+
+    cat > /etc/crypttab << 'EOF'
+forced1 UUID="ABCD-1234" /etc/key force
+forced2 LABEL="a/b,c" - x-initrd.attach
+forced3 PARTLABEL=data none force
+forced4 ID=ata-disk1 none force,discard
+dropped UUID=0000-0000 none
+EOF
+
+    cat > "$TESTDIR"/crypttab.expected << 'EOF'
+forced1 /dev/disk/by-uuid/abcd-1234 /etc/key force
+forced2 LABEL="a/b,c" - x-initrd.attach
+forced3 PARTLABEL=data none force
+forced4 /dev/disk/by-id/ata-disk1 none force,discard
+EOF
+
+    mkdir -p "$TESTDIR"/crypttab-filter
+    call_dracut --hostonly --no-kernel --keep -m crypt \
+        --tmpdir "$TESTDIR"/crypttab-filter \
+        -f "$TESTDIR"/initramfs.crypttab-filter || ret=$?
+    rm -f /etc/crypttab
+    [ "$ret" -eq 0 ] || return "$ret"
+
+    diff -u "$TESTDIR"/crypttab.expected "$TESTDIR"/crypttab-filter/dracut.*/initramfs/etc/crypttab
+}
+
 test_setup() {
     # Create what will eventually be our root filesystem onto an overlay
     build_client_rootfs "$TESTDIR/overlay/source"
@@ -176,6 +214,10 @@ test_setup() {
         --add-drivers "${TEST_FSTYPE}" \
         -i "/tmp/crypttab" "/etc/crypttab" \
         -i "/tmp/key" "/etc/key"
+
+    if [ -n "$HAVE_CRYPT" ]; then
+        test_crypttab_filter
+    fi
 }
 
 # shellcheck disable=SC1090
