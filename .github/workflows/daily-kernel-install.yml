@@ -1,5 +1,5 @@
 ---
-name: Daily Tests - kernel-install (x64)
+name: Daily Tests - kernel-install
 
 on:  # yamllint disable-line rule:truthy
     schedule:
@@ -10,7 +10,7 @@ on:  # yamllint disable-line rule:truthy
 
     pull_request:
         paths:
-            - '.github/workflows/daily-kernel-install-x64.yml'
+            - '.github/workflows/daily-kernel-install.yml'
 
 jobs:
     kernel-install:
@@ -37,6 +37,33 @@ jobs:
                     - ubuntu:devel
                     - ubuntu:rolling
                     - void:latest
+                test:
+                    - "12"
+        container:
+            image: ghcr.io/dracut-ng/${{ matrix.container }}
+            options: '--device=/dev/kvm --privileged'
+        steps:
+            - name: "Checkout Repository"
+              uses: actions/checkout@v7
+            - name: "${{ matrix.container }} TEST-${{ matrix.test }}"
+              run: ./test/test-container.sh "TEST-${{ matrix.test }}" ${{ matrix.test }}
+    arm64:
+        name: ${{ matrix.test }} on ${{ matrix.container }} on arm64
+        runs-on: ubuntu-24.04-arm
+        timeout-minutes: 10
+        concurrency:
+            group: >
+                daily-kernel-install-arm64-${{ github.workflow }}-${{ github.ref }}
+                -${{ matrix.container }}-${{ matrix.test }}
+            cancel-in-progress: true
+        strategy:
+            fail-fast: false
+            matrix:
+                container:
+                    - debian:latest
+                    - debian:sid
+                    - ubuntu:devel
+                    - ubuntu:rolling
                 test:
                     - "12"
         container:

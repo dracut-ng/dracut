@@ -7,6 +7,16 @@ TEST_DESCRIPTION="UEFI boot (ukify, kernel-install)"
 # Uncomment this to debug failures
 #DEBUGFAIL="rd.debug rd.shell"
 
+# UEFI removable media boot path for the target architecture
+efi_boot_file() {
+    case "${DRACUT_ARCH:-$(uname -m)}" in
+        x86_64) echo BOOTX64.EFI ;;
+        i?86) echo BOOTIA32.EFI ;;
+        aarch64) echo BOOTAA64.EFI ;;
+        riscv64) echo BOOTRISCV64.EFI ;;
+    esac
+}
+
 test_check() {
     require_binaries_for_test mksquashfs
 
@@ -53,6 +63,15 @@ test_setup() {
     KVERSION=$(determine_kernel_version "$TESTDIR"/tmp-initramfs.root)
     KIMAGE=$(determine_kernel_image "$KVERSION")
 
+    # Ubuntu wraps the arm64 kernel in the stubble EFI stub, which has base
+    # relocations that systemd-stub refuses to load. Use the kernel embedded
+    # in its .linux section instead.
+    if command -v objcopy &> /dev/null \
+        && objcopy -O binary --only-section=.linux "$KIMAGE" "$TESTDIR"/vmlinuz 2> /dev/null \
+        && [[ -s "$TESTDIR"/vmlinuz ]]; then
+        KIMAGE="$TESTDIR"/vmlinuz
+    fi
+
     mksquashfs "$TESTDIR"/dracut.*/initramfs/ "$TESTDIR"/squashfs.img -quiet -no-progress
 
     mkdir -p "$TESTDIR"/ESP/EFI/BOOT "$TESTDIR"/dracut.conf.d
@@ -84,7 +103,7 @@ test_setup() {
         mkdir -p "$BOOT_ROOT/$TOKEN/$KVERSION" "$BOOT_ROOT/loader/entries"
         kernel-install add "$KVERSION" "$KIMAGE"
 
-        mv "$TESTDIR"/EFI/Linux/*.efi "$TESTDIR"/ESP/EFI/BOOT/BOOTX64.efi
+        mv "$TESTDIR"/EFI/Linux/*.efi "$TESTDIR"/ESP/EFI/BOOT/"$(efi_boot_file)"
 
         return 0
     fi
@@ -101,7 +120,7 @@ test_setup() {
         --add-drivers 'squashfs' \
         --kver "$KVERSION" \
         --uefi \
-        "$TESTDIR"/ESP/EFI/BOOT/BOOTX64.efi
+        "$TESTDIR"/ESP/EFI/BOOT/"$(efi_boot_file)"
 }
 
 # shellcheck disable=SC1090
