@@ -95,9 +95,7 @@ find_binary() {
             return 0
         fi
     done <<< "${PATH}:"
-
-    [[ -n ${dracutsysrootdir-} ]] && return 1
-    type -P "${1##*/}"
+    return 1
 }
 
 ldconfig_paths() {
