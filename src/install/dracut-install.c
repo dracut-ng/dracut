@@ -1500,10 +1500,7 @@ static int dracut_install(const char *orig_src, const char *orig_dst, bool isdir
 
                 if (resolvedeps && S_ISREG(sb.st_mode)) {
                         log_debug("'%s' already exists, but checking for any deps", fulldstpath);
-                        if (sysrootdirlen && (strncmp(fulldstpath, sysrootdir, sysrootdirlen) == 0))
-                                ret = resolve_deps(fulldstpath + sysrootdirlen, NULL);
-                        else
-                                ret = resolve_deps(fullsrcpath, NULL);
+                        ret = resolve_deps(fullsrcpath, NULL);
                 } else
                         log_debug("'%s' already exists", fulldstpath);
         } else {
