@@ -19,7 +19,7 @@ install() {
     local _dstdir="${dstdir:-"$initdir"}"
     local _progs=()
     _busybox=$(find_binary busybox)
-    _busybox_path="/usr/bin/busybox"
+    _busybox_path="${_busybox}"
 
     # get list of available applets
     if [[ ${DRACUT_MODULE_BUSYBOX_LINKS-} ]]; then
