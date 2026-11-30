@@ -48,23 +48,67 @@ client_run() {
     client_test_end
 }
 
+start_ntpserver() {
+    local pid port
+    local -a args=(-d -x -U -f /dev/null)
+
+    [[ $EUID -eq 0 ]] && args+=(-u root)
+
+    port=$(python3 -c 'import socket; s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1]); s.close()')
+
+    # Disable chronyd pidfile to avoid AppArmor denials on TESTDIR
+    echo "Starting NTP server..." >&2
+    chronyd "${args[@]}" \
+        "port $port" \
+        "cmdport 0" \
+        "bindcmdaddress /" \
+        "bindaddress 127.0.0.1" \
+        "allow 127.0.0.1" \
+        "local stratum 10" \
+        "pidfile /" \
+        > "$TESTDIR/chronyd.log" 2>&1 &
+    pid=$!
+    echo "$pid" > "$TESTDIR/chronyd.pid"
+
+    while ! grep -q "Disabled control of system clock" "$TESTDIR/chronyd.log"; do
+        if ! kill -0 "$pid" 2> /dev/null; then
+            cat "$TESTDIR/chronyd.log" >&2
+            return 1
+        fi
+        sleep 0.05
+    done
+
+    echo "NTP server running on port $port (pid $pid)" >&2
+    echo "$port"
+}
+
+stop_ntpserver() {
+    if [[ -s "$TESTDIR/chronyd.pid" ]]; then
+        local pid
+        pid=$(cat "$TESTDIR/chronyd.pid")
+        echo "Stopping NTP server (pid $pid)..." >&2
+        kill "$pid" || :
+        rm -f "$TESTDIR/chronyd.pid"
+    fi
+}
+
 test_run() {
+    local ntp_port
     declare -a disk_args=()
 
     qemu_add_drive disk_args "$TESTDIR"/marker.img marker
     qemu_add_drive disk_args "$TESTDIR"/root.img root
 
     start_webserver "HTTPS" "$SSL_CERT"
+    ntp_port=$(start_ntpserver)
 
     client_run 1 \
         "Fetch file from HTTPS with the system clock out of sync" \
         "rd.neednet=1 ip=dhcp"
 
-    # 2606:4700:f1::1 should be Cloudflare
-    # "prefer" pool.ntp.org
     client_run 0 \
         "Fetch file from HTTPS after sync time via NTP" \
-        "rd.ntp=server:[2606:4700:f1::1]:iburst rd.ntp=pool:pool.ntp.org:iburst,prefer"
+        "rd.ntp=server:10.0.2.2:port,$ntp_port,iburst"
 }
 
 test_setup() {
@@ -142,6 +186,7 @@ test_setup() {
 
 test_cleanup() {
     stop_webserver
+    stop_ntpserver
 }
 
 # shellcheck disable=SC1090
