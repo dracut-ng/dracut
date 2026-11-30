@@ -52,7 +52,8 @@ install() {
         73-seat-late.rules \
         75-probe_mtd.rules \
         78-sound-card.rules \
-        80-drivers.rules
+        80-drivers.rules \
+        80-thunderbolt.rules
 
     {
         for i in cdrom tape dialout floppy; do
