@@ -1582,11 +1582,7 @@ static int dracut_install(const char *orig_src, const char *orig_dst, bool isdir
                 }
 
                 if (resolvedeps) {
-                        /* ensure fullsrcpath contains sysrootdir */
-                        if (sysrootdirlen && (strncmp(fullsrcpath, sysrootdir, sysrootdirlen) == 0))
-                                ret += resolve_deps(fullsrcpath + sysrootdirlen, NULL);
-                        else
-                                ret += resolve_deps(fullsrcpath, NULL);
+                        ret += resolve_deps(fullsrcpath, NULL);
                 }
                 if (arg_hmac) {
                         /* copy .hmac files also */
