@@ -1534,6 +1534,19 @@ else
 fi
 export srcmods
 
+# Resolve no_kernel=auto (the default). A kernel without loadable module
+# support has no kernel modules to install. Only do this when the module
+# directory is missing: if it exists, dracut works as before and still
+# installs firmware.
+[[ $no_kernel ]] || no_kernel=auto
+if [[ $no_kernel == auto ]]; then
+    no_kernel=no
+    if [[ $kernel_only != yes ]] && ! [[ -d $srcmods ]] && ! check_kernel_config CONFIG_MODULES; then
+        dinfo "Kernel $kernel was built without module support (CONFIG_MODULES is not set). Setting no_kernel=yes."
+        no_kernel=yes
+    fi
+fi
+
 # export standard hookdirs
 [[ ${hookdirs-} ]] || {
     hookdirs="cmdline pre-udev pre-trigger netroot "
