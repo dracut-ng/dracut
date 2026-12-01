@@ -99,7 +99,7 @@ test_run() {
     qemu_add_drive disk_args "$TESTDIR"/marker.img marker
     qemu_add_drive disk_args "$TESTDIR"/root.img root
 
-    start_webserver "HTTPS" "$SSL_CERT"
+    start_webserver "HTTPS" "$SSL_CERT" > /dev/null
     ntp_port=$(start_ntpserver)
 
     client_run 1 \
