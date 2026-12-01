@@ -70,13 +70,12 @@ start_ntpserver() {
     pid=$!
     echo "$pid" > "$TESTDIR/chronyd.pid"
 
-    while ! grep -q "Disabled control of system clock" "$TESTDIR/chronyd.log"; do
-        if ! kill -0 "$pid" 2> /dev/null; then
-            cat "$TESTDIR/chronyd.log" >&2
-            return 1
-        fi
-        sleep 0.05
-    done
+    if ! ./wait_for_ntp_server.py "$pid" "$port"; then
+        echo ">>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>> chronyd.log >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>" >&2
+        cat "$TESTDIR/chronyd.log" >&2
+        echo "<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<< chronyd.log <<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<" >&2
+        return 1
+    fi
 
     echo "NTP server running on port $port (pid $pid)" >&2
     echo "$port"
