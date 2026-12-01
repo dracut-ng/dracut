@@ -20,7 +20,7 @@ check() {
 depends() {
 
     # This module has external dependency on the systemd module.
-    echo systemd-journald systemd-sysctl systemd-sysusers
+    echo systemd-journald systemd-sysctl systemd-sysusers systemd-tmpfiles
     # Return 0 to include the dependent module(s) in the initramfs.
     return 0
 
@@ -34,7 +34,6 @@ config() {
 # Install the required file(s) and directories for the module in the initramfs.
 install() {
 
-    inst_dir /var/lib/systemd/coredump
     inst_sysusers systemd-coredump.conf
 
     inst_multiple -o \

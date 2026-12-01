@@ -17,7 +17,7 @@ check() {
 depends() {
 
     # This module has external dependency on other module(s).
-    echo systemd
+    echo systemd systemd-tmpfiles
     # Return 0 to include the dependent module(s) in the initramfs.
     return 0
 
@@ -31,7 +31,6 @@ installkernel() {
 # Install the required file(s) and directories for the module in the initramfs.
 install() {
 
-    inst_dir /var/lib/systemd/pstore
     inst_multiple -o \
         "$tmpfilesdir/systemd-pstore.conf" \
         "$systemdutildir"/pstore.conf \
@@ -39,6 +38,8 @@ install() {
         "$systemdutildir"/systemd-pstore \
         "$systemdsystemunitdir"/systemd-pstore.service \
         "$systemdsystemunitdir/systemd-pstore.service.d/*.conf"
+
+    inst_simple "$moddir/99-dracut-var-lib-systemd.conf" "$systemdsystemunitdir/systemd-pstore.service.d/99-dracut-var-lib-systemd.conf"
 
     # Enable systemd type unit(s)
     $SYSTEMCTL -q --root "$initdir" enable systemd-pstore.service

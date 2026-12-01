@@ -33,6 +33,7 @@ install() {
     # inst_simple "$moddir/timesyncd-tmpfile-dracut.conf" "$tmpfilesdir/timesyncd-tmpfile-dracut.conf"
 
     inst_sysusers systemd-timesync.conf
+    inst_simple "$moddir/99-dracut-var-lib-systemd.conf" "$systemdsystemunitdir/systemd-timesyncd.service.d/99-dracut-var-lib-systemd.conf"
 
     inst_multiple -o \
         "$dbussystem"/org.freedesktop.timesync1.conf \
