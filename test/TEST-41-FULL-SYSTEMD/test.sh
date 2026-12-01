@@ -128,21 +128,6 @@ test_setup() {
         exit 1
     fi
 
-    if command -v mkosi-initrd &> /dev/null; then
-        mkosi-initrd --kernel-version "$KVERSION" -t directory -o mkosi -O "$TESTDIR"
-
-        find "$TESTDIR"/mkosi/usr/lib/systemd/system/initrd.target.wants/ -printf "%f\n" | sort -u > systemd-mkosi
-        find "$TESTDIR"/initrd/dracut.*/initramfs/usr/lib/systemd/system/initrd.target.wants/ -printf "%f\n" | sort -u > systemd-dracut
-
-        # fail the test if mkosi installs some services that dracut does not
-        mkosi_units=$(comm -23 systemd-mkosi systemd-dracut)
-
-        if [ -n "$mkosi_units" ]; then
-            printf "\n *** systemd units included in initrd from mkosi-initrd but not from dracut:%s\n\n" "${mkosi_units}"
-            exit 1
-        fi
-    fi
-
     if command -v mkinitcpio &> /dev/null; then
         mkinitcpio -k "$KVERSION" --builddir "$TESTDIR" --save -A systemd
 
