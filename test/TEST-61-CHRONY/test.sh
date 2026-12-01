@@ -56,7 +56,7 @@ start_ntpserver() {
 
     port=$(python3 -c 'import socket; s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1]); s.close()')
 
-    # Disable chronyd pidfile to avoid AppArmor denials on TESTDIR
+    # Disable chronyd pidfile and log to /dev/null to avoid AppArmor denials on TESTDIR
     echo "Starting NTP server..." >&2
     chronyd "${args[@]}" \
         "port $port" \
@@ -66,17 +66,35 @@ start_ntpserver() {
         "allow 127.0.0.1" \
         "local stratum 10" \
         "pidfile /" \
-        > "$TESTDIR/chronyd.log" 2>&1 &
+        > /dev/null 2>&1 < /dev/null &
     pid=$!
     echo "$pid" > "$TESTDIR/chronyd.pid"
 
-    while ! grep -q "Disabled control of system clock" "$TESTDIR/chronyd.log"; do
-        if ! kill -0 "$pid" 2> /dev/null; then
-            cat "$TESTDIR/chronyd.log" >&2
-            return 1
-        fi
-        sleep 0.05
-    done
+    # Wait until chronyd answers an NTPv3 client request (mode 3 -> mode 4)
+    if ! python3 - "$port" "$pid" << 'EOF'; then
+import os, socket, sys, time
+port, pid = int(sys.argv[1]), int(sys.argv[2])
+s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+s.settimeout(0.1)
+deadline = time.monotonic() + 10.0
+while time.monotonic() < deadline:
+    try:
+        os.kill(pid, 0)
+    except OSError:
+        sys.exit(1)
+    try:
+        s.sendto(b"\x1b" + b"\x00" * 47, ("127.0.0.1", port))
+        reply, peer = s.recvfrom(1024)
+        if peer == ("127.0.0.1", port) and len(reply) >= 48 and (reply[0] & 7) == 4:
+            sys.exit(0)
+    except OSError:
+        time.sleep(0.05)
+sys.exit(1)
+EOF
+        echo "NTP server failed to start on port $port" >&2
+        stop_ntpserver
+        return 1
+    fi
 
     echo "NTP server running on port $port (pid $pid)" >&2
     echo "$port"
