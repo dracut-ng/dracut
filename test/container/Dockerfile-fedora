@@ -23,6 +23,7 @@ FROM ${REGISTRY}/${DISTRIBUTION}
 
 # export ARG
 ARG DISTRIBUTION
+ARG OPTION
 
 # prefer running tests with xfs
 ENV TEST_FSTYPE=xfs
@@ -104,6 +105,13 @@ RUN dnf -y install --setopt=install_weak_deps=False \
     xfsprogs \
     xorriso \
     && dnf -y update && dnf clean all
+
+# kernel-uki-dtbloader replaces kernel-core: its kernel image is a UKI with
+# systemd-stub and DTBs (but without initrd), which is booted via UEFI
+RUN \
+if [[ "${OPTION}" == "dtbloader" ]]; then \
+    dnf -y swap kernel-core kernel-uki-dtbloader && dnf clean all ;\
+fi
 
 # CentOS Stream ships only qemu-kvm, but it disables the KVM accel when it's not available
 RUN \
