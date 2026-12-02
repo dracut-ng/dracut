@@ -49,12 +49,6 @@ jobs:
                     # arch container does not support arm
                     - container: arch:latest
                       architecture: {runner: 'ubuntu-24.04-arm', tag: 'arm'}
-                    # https://github.com/dracut-ng/dracut/issues/2612
-                    - container: fedora:latest
-                      architecture: {runner: 'ubuntu-24.04-arm', tag: 'arm'}
-                    # https://github.com/dracut-ng/dracut/issues/2612
-                    - container: fedora:rawhide
-                      architecture: {runner: 'ubuntu-24.04-arm', tag: 'arm'}
                     # https://github.com/dracut-ng/dracut/issues/2541
                     - container: debian:latest
                       test: "61"

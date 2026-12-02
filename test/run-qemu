@@ -49,7 +49,10 @@ get_uefi_code() {
     local paths=()
     case "$ARCH" in
         aarch64 | arm64)
-            paths=("/usr/share/AAVMF/AAVMF_CODE.no-secboot.fd")
+            paths=(
+                "/usr/share/AAVMF/AAVMF_CODE.no-secboot.fd"
+                "/usr/share/edk2/aarch64/QEMU_EFI-silent-pflash.raw"
+            )
             ;;
         amd64 | x86_64)
             paths=(

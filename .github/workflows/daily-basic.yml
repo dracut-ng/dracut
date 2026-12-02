@@ -35,6 +35,10 @@ jobs:
                 container:
                     - debian:latest
                     - debian:sid
+                    - fedora:latest
+                    # kernel-uki-dtbloader in place of kernel-core
+                    - fedora:dtbloader
+                    - fedora:rawhide
                     - gentoo:latest
                     - opensuse:latest
                     - ubuntu:devel
@@ -55,6 +59,9 @@ jobs:
                     - "82"
                     - "83"
                 exclude:
+                    # fedora:dtbloader is only available on arm
+                    - container: fedora:dtbloader
+                      architecture: {runner: 'ubuntu-24.04', tag: 'amd'}
                     # https://github.com/void-linux/void-packages/issues/62317
                     - container: void:latest
                       test: "15"
@@ -95,8 +102,6 @@ jobs:
                     - alpine:edge
                     - arch:latest
                     - azurelinux:latest
-                    - fedora:latest
-                    - fedora:rawhide
                     - centos:latest
                     - gentoo:amd64-openrc
                 test:
