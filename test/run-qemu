@@ -105,6 +105,11 @@ set_vmlinux_env() {
         fi
 
         if ! [ -f "$VMLINUZ" ]; then
+            # Fedora kernel-uki-dtbloader: UKI with systemd-stub and DTBs, but without initrd
+            VMLINUZ="/lib/modules/${KVERSION}/vmlinuz-dtbloader.efi"
+        fi
+
+        if ! [ -f "$VMLINUZ" ]; then
             [[ -s /etc/machine-id ]] && read -r MACHINE_ID < /etc/machine-id
 
             if [[ ${MACHINE_ID-} ]] && { [[ -d /boot/${MACHINE_ID} ]] || [[ -L /boot/${MACHINE_ID} ]]; }; then
@@ -126,6 +131,7 @@ set_vmlinux_env() {
     ! [ -f "${VMLINUZ-}" ] && VMLINUZ=$(find /lib/modules/ -type f -name vmlinuz 2> /dev/null | tail -1)
     ! [ -f "${VMLINUZ-}" ] && VMLINUZ=$(find /lib/modules/ -type f -name vmlinux 2> /dev/null | tail -1)
     ! [ -f "${VMLINUZ-}" ] && VMLINUZ=$(find /lib/modules/ -type f -name Image 2> /dev/null | tail -1)
+    ! [ -f "${VMLINUZ-}" ] && VMLINUZ=$(find /lib/modules/ -type f -name vmlinuz-dtbloader.efi 2> /dev/null | tail -1)
 
     if ! [ -f "$VMLINUZ" ]; then
         echo "${0##*/}: Could not find a Linux kernel version to test with!" >&2
@@ -211,6 +217,10 @@ initrd=$(get_initrd "${ARGS[@]}")
 if [[ -n $initrd ]]; then
     KVERSION=$(lsinitrd "$initrd" | grep modules.dep | head -1 | sed 's;.*/\([^/]\+\)/modules.dep;\1;')
     set_vmlinux_env
+    if [[ $VMLINUZ == *.efi && -z ${uefi_code-} ]]; then
+        echo "${0##*/}: $VMLINUZ is an EFI application, but no UEFI firmware was found!" >&2
+        exit 1
+    fi
     ARGS+=(-kernel "$VMLINUZ")
     add_to_append "console=${console:-ttyS0},115200"
 fi
