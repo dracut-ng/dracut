@@ -54,6 +54,13 @@ depends() {
 }
 
 # called by dracut
+installkernel() {
+    # plymouth needs /dev/input/event* for its evdev/xkbcommon input backend,
+    # otherwise it falls back to reading the keyboard through the VT
+    hostonly='' instmods evdev
+}
+
+# called by dracut
 install() {
     PKGLIBDIR=$(pkglib_dir)
     PLYMOUTH_POPULATE_SOURCE_FUNCTIONS="$dracutfunctions" \
