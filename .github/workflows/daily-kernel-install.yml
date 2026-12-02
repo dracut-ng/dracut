@@ -62,6 +62,10 @@ jobs:
                 container:
                     - debian:latest
                     - debian:sid
+                    - fedora:latest
+                    # kernel-uki-dtbloader in place of kernel-core
+                    - fedora:dtbloader
+                    - fedora:rawhide
                     - ubuntu:devel
                     - ubuntu:rolling
                 test:
