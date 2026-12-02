@@ -57,6 +57,12 @@ jobs:
                     - dockerfile: Dockerfile-fedora
                       tag: fedora:latest
                       platforms: ['amd', 'arm']
+                    # kernel-uki-dtbloader in place of kernel-core
+                    - dockerfile: Dockerfile-fedora
+                      tag: fedora:dtbloader
+                      distribution: fedora:latest
+                      option: dtbloader
+                      platforms: ['arm']
                     - dockerfile: Dockerfile-opensuse
                       tag: opensuse:latest
                       platforms: ['amd', 'arm']
@@ -73,6 +79,9 @@ jobs:
                     # arch container does not support arm
                     - config: {tag: 'arch:latest'}
                       architecture: {platform: 'linux/arm64'}
+                    # kernel-uki-dtbloader is only available on arm
+                    - config: {tag: 'fedora:dtbloader'}
+                      architecture: {platform: 'linux/amd64'}
         runs-on: ${{ matrix.architecture.runner }}
         steps:
             - name: Check out the repo
@@ -95,7 +104,7 @@ jobs:
                   push: ${{ github.event_name == 'push' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
                   platforms: ${{ matrix.architecture.platform }}
                   build-args: |
-                      DISTRIBUTION=${{ matrix.config.tag }}
+                      DISTRIBUTION=${{ matrix.config.distribution || matrix.config.tag }}
                       OPTION=${{ matrix.config.option }}
             - name: Create and Push Multi-Arch Manifest
               if: github.event_name == 'push' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
