@@ -1527,6 +1527,8 @@ determine_kernel_image() {
         "${dracutsysrootdir-}/lib/modules/${kversion}/vmlinuz"
         "${dracutsysrootdir-}/lib/modules/${kversion}/vmlinux"
         "${dracutsysrootdir-}/lib/modules/${kversion}/Image"
+        # Fedora kernel-uki-dtbloader: UKI with systemd-stub and DTBs, but without initrd
+        "${dracutsysrootdir-}/lib/modules/${kversion}/vmlinuz-dtbloader.efi"
         "${dracutsysrootdir-}/boot/vmlinuz-${kversion}"
         "${dracutsysrootdir-}/boot/vmlinux-${kversion}"
     )
