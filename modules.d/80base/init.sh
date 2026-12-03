@@ -128,12 +128,18 @@ EOF
     printf ' End with a single "." or Ctrl+D on a blank line:\n'
     sleep 0.5
 
+    # Ignore Ctrl+C (the D key is too close to C)
+    trap '' SIGINT
+
     # In POSIX sh, read -p is undefined, but dash supports it
     # shellcheck disable=SC3045
     while read -r -p "> " ${BASH:+-e} line || [ -n "$line" ]; do
         [ "$line" = "." ] && break
         echo "$line" >> /etc/cmdline.d/99-cmdline-ask.conf
     done
+
+    # Restore Ctrl+C
+    trap - SIGINT
 fi
 
 if ! getargbool 1 'rd.hostonly'; then
