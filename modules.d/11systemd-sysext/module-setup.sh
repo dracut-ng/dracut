@@ -29,6 +29,20 @@ installkernel() {
     hostonly='' instmods loop
 }
 
+# Apply https://github.com/systemd/systemd/commit/7197b862b2a132ea044fed59d914d5eb3e8ae9dd
+# in case the installed systemd units do not contain this change.
+add_confext_dependency() {
+    local service dependency
+
+    for service in systemd-sysext-initrd.service systemd-sysext-sysroot.service systemd-sysext.service; do
+        [[ -e "$initdir$systemdsystemunitdir/$service" ]] || continue
+        dependency="${service//sysext/confext}"
+        ! grep -qE "^After=.*${dependency}" "$initdir$systemdsystemunitdir/$service" || continue
+        dinfo "systemd-sysext: apply confext dependency to $service"
+        sed -i -e "/^\[Unit\]/aAfter=${dependency}" "$initdir$systemdsystemunitdir/$service"
+    done
+}
+
 # Install the required file(s) and directories for the module in the initramfs.
 install() {
 
@@ -52,6 +66,7 @@ install() {
         "$systemdsystemunitdir"/initrd.target.wants/systemd-confext${_suffix}.service \
         "$systemdsystemunitdir"/initrd.target.wants/systemd-sysext${_suffix}.service \
         systemd-confext systemd-sysext
+    add_confext_dependency
 
     # Enable systemd-{confext, sysext} systemd type unit(s) for systemd < v258
     # which doesn't ship initrd.target.wants symlinks and systemd-{confext,sysext}-sysroot.service
