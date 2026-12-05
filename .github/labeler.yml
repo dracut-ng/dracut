@@ -544,6 +544,10 @@ systemd-resolved:
     - changed-files:
           - any-glob-to-any-file: 'modules.d/[0-9][0-9]systemd-resolved/*'
 
+systemd-storagetm:
+    - changed-files:
+          - any-glob-to-any-file: 'modules.d/[0-9][0-9]systemd-storagetm/*'
+
 systemd-sysctl:
     - changed-files:
           - any-glob-to-any-file: 'modules.d/[0-9][0-9]systemd-sysctl/*'
