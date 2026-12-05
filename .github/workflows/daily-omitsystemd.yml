@@ -49,6 +49,7 @@ jobs:
                     - "71"
                     - "80"
                     - "82"
+                    - "84"
         container:
             image: ghcr.io/dracut-ng/${{ matrix.container }}
             options: '--device=/dev/kvm --privileged'
