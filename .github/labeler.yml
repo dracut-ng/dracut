@@ -480,6 +480,10 @@ systemd-creds:
     - changed-files:
           - any-glob-to-any-file: 'modules.d/[0-9][0-9]systemd-creds/*'
 
+systemd-cryptenroll:
+    - changed-files:
+          - any-glob-to-any-file: 'modules.d/[0-9][0-9]systemd-cryptenroll/*'
+
 systemd-cryptsetup:
     - changed-files:
           - any-glob-to-any-file: 'modules.d/[0-9][0-9]systemd-cryptsetup/*'
