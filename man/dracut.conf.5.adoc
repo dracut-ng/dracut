@@ -104,6 +104,17 @@ Specify the directory where to look for kernel modules.
 *fw_dir+=*" :__<dir>__[:__<dir>__ ...] "::
 Specify additional colon-separated list of directories where to look for
 firmware files.
++
+Firmware files that kernel modules need are installed into the initramfs.
+If no firmware is needed there, for example because it is built into the
+kernel or loaded later from the real root filesystem, it can be left out
+with *remove_items*:
++
+----
+remove_items+=" /usr/lib/firmware /lib/firmware "
+----
++
+The early microcode is not affected by this, see *early_microcode*.
 
 *libdirs+=*" __<dir>__[ __<dir>__ ...] "::
 Specify a space-separated list of directories where to look for libraries.
