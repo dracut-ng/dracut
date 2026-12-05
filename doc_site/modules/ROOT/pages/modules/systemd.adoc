@@ -71,6 +71,9 @@ These modules would require including a version of systemd into initramfs.
 | systemd-creds
 | https://www.freedesktop.org/software/systemd/man/systemd-creds.html[systemd-creds]
 
+| systemd-cryptenroll
+| https://www.freedesktop.org/software/systemd/man/latest/systemd-cryptenroll.html[systemd-cryptenroll]
+
 | systemd-cryptsetup
 | https://www.freedesktop.org/software/systemd/man/latest/systemd-cryptsetup@.service.html[systemd-cryptsetup]
 
