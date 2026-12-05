@@ -64,7 +64,7 @@ jobs:
                     - debian:sid
                     - fedora:latest
                     # kernel-uki-dtbloader in place of kernel-core
-                    - fedora:dtbloader
+                    - fedora:dtbloader-latest
                     - fedora:rawhide
                     - ubuntu:devel
                     - ubuntu:rolling
