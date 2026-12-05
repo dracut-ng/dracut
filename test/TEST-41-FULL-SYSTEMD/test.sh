@@ -74,6 +74,9 @@ test_setup() {
     if [ -f /usr/lib/systemd/systemd-bsod ]; then
         dracut_modules="$dracut_modules systemd-bsod"
     fi
+    if [ -f /usr/lib/systemd/system/systemd-cryptenroll-firstboot.service ]; then
+        dracut_modules="$dracut_modules systemd-cryptenroll"
+    fi
     if [ -f /usr/lib/systemd/systemd-pcrextend ]; then
         dracut_modules="$dracut_modules systemd-pcrextend"
     fi
