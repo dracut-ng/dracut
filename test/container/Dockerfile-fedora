@@ -108,13 +108,13 @@ RUN dnf -y install --setopt=install_weak_deps=False \
     tpm2-tools \
     xfsprogs \
     xorriso \
-    && dnf -y update && dnf clean all
+    && dnf -y update
 
 # kernel-uki-dtbloader replaces kernel-core: its kernel image is a UKI with
 # systemd-stub and DTBs (but without initrd), which is booted via UEFI
 RUN \
 if [[ "${OPTION}" == "dtbloader" ]]; then \
-    dnf -y swap kernel-core kernel-uki-dtbloader && dnf clean all ;\
+    dnf -y swap kernel-core kernel-uki-dtbloader ;\
 fi
 
 # CentOS Stream ships only qemu-kvm, but it disables the KVM accel when it's not available
