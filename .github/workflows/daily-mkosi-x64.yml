@@ -26,7 +26,7 @@ jobs:
             fail-fast: false
             matrix:
                 container:
-                    - opensuse:latest
+                    - fedora:latest
                 config:
                     - {test: '41', deps: 'mkosi-initrd'}
         container:
@@ -37,5 +37,5 @@ jobs:
               uses: actions/checkout@v7
             - name: "TEST-${{ matrix.config.test }}"
               run: >
-                TEST_CONTAINER_COMMAND="zypper --non-interactive install ${{ matrix.config.deps }}"
+                TEST_CONTAINER_COMMAND="dnf -y install --setopt=install_weak_deps=False ${{ matrix.config.deps }}"
                 ./test/test-container.sh "TEST-${{ matrix.config.test }}" ${{ matrix.config.test }}
