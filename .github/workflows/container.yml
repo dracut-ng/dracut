@@ -59,7 +59,7 @@ jobs:
                       platforms: ['amd', 'arm']
                     # kernel-uki-dtbloader in place of kernel-core
                     - dockerfile: Dockerfile-fedora
-                      tag: fedora:dtbloader
+                      tag: fedora:dtbloader-latest
                       distribution: fedora:latest
                       option: dtbloader
                       platforms: ['arm']
@@ -80,7 +80,7 @@ jobs:
                     - config: {tag: 'arch:latest'}
                       architecture: {platform: 'linux/arm64'}
                     # kernel-uki-dtbloader is only available on arm
-                    - config: {tag: 'fedora:dtbloader'}
+                    - config: {tag: 'fedora:dtbloader-latest'}
                       architecture: {platform: 'linux/amd64'}
         runs-on: ${{ matrix.architecture.runner }}
         steps:
