@@ -14,28 +14,26 @@ on:  # yamllint disable-line rule:truthy
 
 jobs:
     mkosi:
-        name: ${{ matrix.config.test }} on ${{ matrix.container }} with mkosi
+        name: ${{ matrix.test }} on ${{ matrix.container }} with mkosi
         runs-on: ubuntu-24.04
         timeout-minutes: 10
         concurrency:
             group: >
                 daily-mkosi-${{ github.workflow }}-${{ github.ref }}
-                -${{ matrix.container }}-${{ matrix.config.test }}
+                -${{ matrix.container }}-${{ matrix.test }}
             cancel-in-progress: true
         strategy:
             fail-fast: false
             matrix:
                 container:
-                    - opensuse:latest
-                config:
-                    - {test: '41', deps: 'mkosi-initrd'}
+                    - fedora:latest
+                test:
+                    - '41'
         container:
             image: ghcr.io/dracut-ng/${{ matrix.container }}
             options: '--device=/dev/kvm --privileged'
         steps:
             - name: "Checkout Repository"
               uses: actions/checkout@v7
-            - name: "TEST-${{ matrix.config.test }}"
-              run: >
-                TEST_CONTAINER_COMMAND="zypper --non-interactive install ${{ matrix.config.deps }}"
-                ./test/test-container.sh "TEST-${{ matrix.config.test }}" ${{ matrix.config.test }}
+            - name: "TEST-${{ matrix.test }}"
+              run: ./test/test-container.sh "TEST-${{ matrix.test }}" ${{ matrix.test }}
