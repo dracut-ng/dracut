@@ -26,10 +26,13 @@ RUN xbps-install -Syu xbps && xbps-install -yu \
     binutils \
     btrfs-progs \
     busybox \
+    bzip2 \
     cargo \
+    chrony \
     clang \
     cpio \
     cryptsetup \
+    curl \
     dhclient \
     dhcp \
     dnsmasq \
@@ -45,15 +48,22 @@ RUN xbps-install -Syu xbps && xbps-install -yu \
     iputils \
     jq \
     kbd \
+    kexec-tools \
     libkmod-devel \
     linux \
     linux-headers \
     lvm2 \
+    lz4 \
+    lzop \
     make \
     mdadm \
+    nbd \
+    ndctl \
     NetworkManager \
     nfs-utils \
+    ntfs-3g \
     nvme-cli \
+    open-iscsi \
     parted \
     pkg-config \
     plymouth \
@@ -65,8 +75,12 @@ RUN xbps-install -Syu xbps && xbps-install -yu \
     systemd-boot-efistub \
     tcpdump \
     ncurses-base \
+    tgt \
     ukify \
+    xfsprogs \
     xorriso \
+    xz \
     zfs \
+    zstd \
     && rm -rf /var/cache/xbps \
     && rm -rf /usr/lib/firmware
