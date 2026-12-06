@@ -832,6 +832,28 @@ btrfs_devs() {
         done
 }
 
+# fs_backing_devs <fstype> <mountpoint> <source>
+# Print the block devices backing a multi-device filesystem, such as a btrfs
+# filesystem spanning several disks. Prints nothing for single-device
+# filesystem types. Either <mountpoint> or <source> may be empty.
+fs_backing_devs() {
+    local _fstype="$1" _mp="$2" _src="$3"
+    case "$_fstype" in
+        btrfs)
+            if [[ $_mp ]]; then
+                btrfs_devs "$_mp"
+            else
+                for _mp in $(findmnt --source "$_src" -o TARGET -n); do
+                    btrfs_devs "$_mp"
+                done
+            fi
+            ;;
+        zfs)
+            zfs_devs "${_src:-$(findmnt -n -o SOURCE "$_mp")}"
+            ;;
+    esac
+}
+
 zfs_devs() {
     local _mp="$1"
     zpool list -H -v -P "${_mp%%/*}" | awk -F$'\t' '$2 ~ /^\// {print $2}' \

@@ -2407,17 +2407,9 @@ for line in "${fstab_lines[@]}"; do
             ;;
     esac
     [ -z "$dev" ] && dwarn "Bad fstab entry $*" && continue
-    if [[ $3 == btrfs ]]; then
-        for mp in $(findmnt --source "$1" -o TARGET -n); do
-            for i in $(btrfs_devs "$mp"); do
-                push_host_devs "$i"
-            done
-        done
-    elif [[ $3 == zfs ]]; then
-        for mp in $(zfs_devs "$1"); do
-            push_host_devs "$mp"
-        done
-    fi
+    for i in $(fs_backing_devs "$3" "" "$1"); do
+        push_host_devs "$i"
+    done
     push_user_devs "$dev"
     host_fs_types["$dev"]="$3"
 done
@@ -2468,17 +2460,10 @@ if [[ ${hostonly-} ]] && [[ $hostonly_default_device != "no" ]]; then
             [[ $mp == "/" ]] && root_devs+=("$_dev")
             push_host_devs "$_dev"
         fi
-        if [[ $(find_mp_fstype "$mp") == btrfs ]]; then
-            for i in $(btrfs_devs "$mp"); do
-                [[ $mp == "/" ]] && root_devs+=("$i")
-                push_host_devs "$i"
-            done
-        elif [[ $(find_mp_fstype "$mp") == zfs ]]; then
-            for i in $(zfs_devs "$(findmnt -n -o SOURCE "$mp")"); do
-                [[ $mp == "/" ]] && root_devs+=("$i")
-                push_host_devs "$i"
-            done
-        fi
+        for i in $(fs_backing_devs "$(find_mp_fstype "$mp")" "$mp" ""); do
+            [[ $mp == "/" ]] && root_devs+=("$i")
+            push_host_devs "$i"
+        done
 
     done
 
@@ -2528,15 +2513,9 @@ if [[ ${hostonly-} ]] && [[ $hostonly_default_device != "no" ]]; then
             [[ -b $_dev ]] || continue
 
             push_host_devs "$_dev"
-            if [[ $_t == btrfs ]]; then
-                for i in $(btrfs_devs "$_m"); do
-                    push_host_devs "$i"
-                done
-            elif [[ $_t == zfs ]]; then
-                for i in $(zfs_devs "$_d"); do
-                    push_host_devs "$i"
-                done
-            fi
+            for i in $(fs_backing_devs "$_t" "$_m" "$_d"); do
+                push_host_devs "$i"
+            done
         done < "${dracutsysrootdir-}"/etc/fstab
     fi
 fi
