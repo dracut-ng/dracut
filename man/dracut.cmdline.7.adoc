@@ -182,6 +182,19 @@ Misc
     'forever'. The default is 90 seconds.
     Requires the dracut 'shutdown' module.
 
+**rd.convertfs**::
+    convert the root filesystem to the merged /usr layout before switching
+    to it: _/bin_, _/sbin_ and _/lib*_ are moved into _/usr_ and replaced
+    by symlinks, and _/var/run_ and _/var/lock_ become symlinks to _/run_.
+    Requires the dracut 'convertfs' module.
+
+**rd.systemd.pull=**__<options>__::
+    download a disk image with systemd-importd during boot, for example to
+    use it as the root filesystem. See man:systemd-import-generator[8,external] for
+    the syntax.
+    This also turns on networking, with _ip=dhcp_ unless _ip=_ is given.
+    Requires the dracut 'systemd-import' module.
+
 [[dracutkerneldebug]]
 Debug
 ~~~~~
@@ -311,6 +324,15 @@ Requires the dracut 'lvm' module.
 **rd.lvm.conf=0**::
     remove any _/etc/lvm/lvm.conf_, which may exist in the initramfs
 
+**rd.lvm.mergetags=**__<tag>__::
+    merge the LVM snapshots tagged with _<tag>_ back into their origin
+    logical volumes, then reboot. A copy of each snapshot is kept under its
+    old name. If the root filesystem contains a _/restoredev_ directory,
+    the device images in it are written back to their devices. This
+    parameter can be specified multiple times.
+    Requires the dracut 'lvmmerge' module, see its README.md for how to
+    prepare the snapshots.
+
 crypto LUKS
 ~~~~~~~~~~~
 Requires the dracut 'crypt' module.
@@ -326,6 +348,22 @@ Requires the dracut 'crypt' module.
     This parameter can be specified multiple times.
     _<luks uuid>_ may be prefixed by the keyword `keysource:`, see
     _rd.luks.key_ below.
+
+**rd.luks.partuuid=**__<partition uuid>__::
+    only activate the LUKS devices on the partitions with the given partition
+    UUID (PARTUUID). Matching works as for _rd.luks.uuid_: a "luks-" prefix
+    is removed, and _<partition uuid>_ may be only the beginning of the
+    partition UUID. This parameter can be specified multiple times, and
+    _<partition uuid>_ may be prefixed by the keyword `keysource:`.
+    If given, _rd.luks.serial_ and _rd.luks.uuid_ are ignored.
+
+**rd.luks.serial=**__<serial>__::
+    only activate the LUKS devices on the disks with the given serial number
+    (as reported in the udev property ID_SERIAL_SHORT). Matching works as for
+    _rd.luks.uuid_: a "luks-" prefix is removed, and _<serial>_ may be only
+    part of the serial number. This parameter can be specified multiple
+    times, and _<serial>_ may be prefixed by the keyword `keysource:`.
+    If given, _rd.luks.uuid_ is ignored.
 
 **rd.luks.allow-discards=**__<luks uuid>__::
     Allow  using  of discards (TRIM) requests for LUKS partitions with the given
@@ -470,6 +508,12 @@ when not needed anymore.
     specify how many times dracut will try to read the keys specified in
     rd.luks.key. This gives a chance to the removable device containing the key
     to initialize.
+
+**rd.luks.smartcard=0**::
+    do not use an OpenPGP smartcard to decrypt a GPG encrypted key file.
+    By default, if GnuPG 2.1 or later is installed and the initramfs
+    contains public keys as _/root/crypt-public-key*.gpg_, the 'crypt-gpg'
+    module asks for the smartcard PIN instead of the GPG password.
 
 MD RAID
 ~~~~~~~
@@ -1042,6 +1086,27 @@ See https://gitlab.com/virtio-fs/virtiofsd for more information.
 root=virtiofs:host rw
 --
 
+LUNMASK
+~~~~~~~
+Requires the dracut 'lunmask' module.
+
+**rd.lunmask=**__{fc|sas}__,__<target>__,__<lun>__::
+    only scan the given LUN on the given Fibre Channel or SAS target, instead
+    of all LUNs. _<target>_ is the WWPN of the FC remote port or the SAS
+    address of the SAS end device. This switches SCSI scanning to manual
+    mode, so LUNs not listed are not scanned. This parameter can be specified
+    multiple times.
+
+DCSSBLK
+~~~~~~~
+Requires the dracut 'dcssblk' module.
+
+**rd.dcssblk=**__<segments>__::
+    load the dcssblk kernel module with the given segments, to use
+    Discontiguous Saved Segments (DCSS) as block devices (s390 only).
+    _<segments>_ uses the same syntax as the 'segments' parameter of the
+    dcssblk kernel module.
+
 DASD
 ~~~~
 Requires the dracut 'dasd' module.
@@ -1415,6 +1480,10 @@ By default, this is __squashfs.img__.
 **rd.live.ram=**1::
 Copy the complete image to RAM and use this for booting. This is useful
 when the image resides on, e.g., a DVD which needs to be ejected later on.
+
+**rd.live.check**::
+Check the embedded checksum of the live media with checkisomd5 before
+booting from it. This is only done for ISO 9660 or UDF media.
 
 **rd.overlay={**__<devspec>__[:__{<pathspec>|auto}__]|__none__}::
 Manage the usage of a persistent overlay for live images.
