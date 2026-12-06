@@ -355,6 +355,11 @@ partition is mounted. The `<BUILD_ID>` is taken from `BUILD_ID` in
 _/usr/lib/os-release_ or if it exists _/etc/os-release_ and is left out,
 if `BUILD_ID` is non-existent or empty.
 
+*ukify=*"__{yes|no}__"::
+Use *ukify* to create the UEFI executable if it is installed (default=yes).
+If set to "no", or if *ukify* is not installed, dracut builds the UEFI
+executable with *objcopy*.
+
 *machine_id=*"__{yes|no}__"::
 Affects the default output filename of the UEFI executable, including the
 `<MACHINE_ID>` part (default=yes).
