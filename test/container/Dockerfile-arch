@@ -28,6 +28,7 @@ RUN pacman --noconfirm -Syu \
     bluez \
     btrfs-progs \
     busybox \
+    bzip2 \
     cargo \
     chrony \
     cpio \
@@ -39,14 +40,18 @@ RUN pacman --noconfirm -Syu \
     erofs-utils \
     gcc \
     jq \
+    kexec-tools \
     libfido2 \
     linux \
     lvm2 \
+    lz4 \
+    lzop \
     make \
     mdadm \
     mkinitcpio \
     multipath-tools \
     nbd \
+    ndctl \
     networkmanager \
     nfsidmap \
     nfs-utils \
@@ -56,6 +61,7 @@ RUN pacman --noconfirm -Syu \
     openssl \
     parted \
     pciutils \
+    pcsclite \
     pkgconf \
     plymouth \
     python \
@@ -71,4 +77,6 @@ RUN pacman --noconfirm -Syu \
     tpm2-tools \
     xfsprogs \
     xorriso \
+    xz \
+    zstd \
     && yes | pacman -Scc
