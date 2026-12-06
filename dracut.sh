@@ -2545,16 +2545,14 @@ for dev in "${host_devs[@]}" "${user_devs[@]}"; do
     check_block_and_slaves_all _get_fs_type "$(get_maj_min "$dev")"
 done
 
+# add the external log and realtime devices of xfs filesystems
 for dev in "${!host_fs_types[@]}"; do
     [[ ${host_fs_types[$dev]} == "xfs" ]] || continue
-    rootopts=$(find_dev_fsopts "$dev")
-    journaldev=$(fs_get_option "$rootopts" "logdev")
-    if [[ $journaldev ]]; then
-        journaldev="$(readlink -f "$journaldev")"
-        push_host_devs "$journaldev"
-        _get_fs_type "$journaldev"
-        check_block_and_slaves_all _get_fs_type "$(get_maj_min "$journaldev")"
-    fi
+    for i in $(xfs_devs "$(find_dev_fsopts "$dev")"); do
+        push_host_devs "$i"
+        _get_fs_type "$i"
+        check_block_and_slaves_all _get_fs_type "$(get_maj_min "$i")"
+    done
 done
 
 export initdir dracutbasedir \

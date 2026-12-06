@@ -832,6 +832,18 @@ btrfs_devs() {
         done
 }
 
+# xfs_devs <fsopts>
+# Print the external log (logdev=) and realtime (rtdev=) devices of an xfs
+# filesystem, given its mount options.
+xfs_devs() {
+    local _opt _dev
+    for _opt in logdev rtdev; do
+        _dev=$(fs_get_option "$1" "$_opt")
+        [[ $_dev ]] && readlink -f "$_dev"
+    done
+    return 0
+}
+
 # fs_backing_devs <fstype> <mountpoint> <source>
 # Print the block devices backing a multi-device filesystem, such as a btrfs
 # filesystem spanning several disks. Prints nothing for single-device
