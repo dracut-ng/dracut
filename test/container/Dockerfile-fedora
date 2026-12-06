@@ -42,8 +42,10 @@ else \
     gnupg2 \
     gnupg2-gpg-agent \
     linux-firmware \
+    lzop \
     mkosi-initrd \
     nbd \
+    ntfs-3g \
     qemu \
     scsi-target-utils \
 ; fi
@@ -54,6 +56,7 @@ RUN dnf -y install --setopt=install_weak_deps=False \
     bash-completion \
     bluez \
     busybox \
+    bzip2 \
     cargo \
     chrony \
     cifs-utils \
@@ -76,11 +79,13 @@ RUN dnf -y install --setopt=install_weak_deps=False \
     kbd \
     kdump-utils \
     kernel \
+    kexec-tools \
     kmod-devel \
     libfido2 \
     libkcapi-hmaccalc \
     libselinux-utils \
     lvm2 \
+    lz4 \
     make \
     mdadm \
     memstrack \
@@ -88,6 +93,7 @@ RUN dnf -y install --setopt=install_weak_deps=False \
     NetworkManager \
     nfs-utils \
     nvme-cli \
+    openssh-clients \
     openssl \
     parted \
     pcsc-lite \
@@ -108,6 +114,8 @@ RUN dnf -y install --setopt=install_weak_deps=False \
     tpm2-tools \
     xfsprogs \
     xorriso \
+    xz \
+    zstd \
     && dnf -y update
 
 # kernel-uki-dtbloader replaces kernel-core: its kernel image is a UKI with
