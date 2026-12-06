@@ -51,7 +51,6 @@ i=1
 while [ "$i" -le "$RETRIES" ]; do
     imgfile=$(fetch_url "$liveurl")
 
-    # shellcheck disable=SC2181
     ret=$?
     if [ $ret != 0 ]; then
         warn "failed to download live image: error $ret"
