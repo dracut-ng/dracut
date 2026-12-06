@@ -40,6 +40,7 @@ RUN case $(dpkg --print-architecture) in \
     bluez \
     btrfs-progs \
     busybox \
+    bzip2 \
     ca-certificates \
     cargo \
     chrony \
@@ -67,17 +68,21 @@ RUN case $(dpkg --print-architecture) in \
     iscsiuio \
     jq \
     kbd \
+    kexec-tools \
     kmod \
     libfido2-1 \
     libkmod-dev \
     libsystemd-dev \
     linux-image-generic \
     lvm2 \
+    lz4 \
+    lzop \
     make \
     mdadm \
     multipath-tools \
     nbd-client \
     nbd-server \
+    ndctl \
     network-manager \
     nfs-kernel-server \
     ntfs-3g \
@@ -108,5 +113,6 @@ RUN case $(dpkg --print-architecture) in \
     util-linux-extra \
     xfsprogs \
     xorriso \
+    xz-utils \
     zstd \
     && apt-get clean
