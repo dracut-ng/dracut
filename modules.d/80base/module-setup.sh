@@ -98,6 +98,8 @@ install() {
 
     if ! dracut_module_included "systemd"; then
         inst_multiple switch_root || dfatal "Failed to install switch_root"
+        # used by init.sh to apply /usr/lib/clock-epoch
+        inst_multiple -o date
         inst_script "$moddir/init.sh" "/init"
         inst_hook cmdline 01 "$moddir/parse-kernel.sh"
         inst_hook cmdline 10 "$moddir/parse-root-opts.sh"
@@ -116,6 +118,14 @@ install() {
     fi
 
     echo "dracut-$DRACUT_VERSION" > "$initdir/lib/dracut/dracut-$DRACUT_VERSION"
+
+    # The modification time of /usr/lib/clock-epoch is the earliest time the
+    # system clock is set to during boot. systemd reads it natively, init.sh
+    # reads it for non-systemd initrds. Use the initrd creation time (or
+    # SOURCE_DATE_EPOCH for reproducible builds) to avoid booting with a clock
+    # that is older than the initrd on systems without a working RTC.
+    mkdir -p "${initdir}/usr/lib"
+    touch "${initdir}/usr/lib/clock-epoch"
 
     ## save host_devs which we need bring up
     if [[ $hostonly_cmdline == "yes" ]]; then
