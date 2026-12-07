@@ -107,6 +107,17 @@ fi
 [ -f /usr/lib/initrd-release ] && . /usr/lib/initrd-release
 [ -n "$VERSION_ID" ] && info "$NAME-$VERSION_ID"
 
+# Do the same as systemd: do not let the system clock be older than the
+# modification time of /usr/lib/clock-epoch (the initrd creation time).
+if [ -f /usr/lib/clock-epoch ] && command -v date > /dev/null; then
+    clock_epoch=$(date -r /usr/lib/clock-epoch +%s 2> /dev/null)
+    if [ -n "$clock_epoch" ] && [ "$(date +%s)" -lt "$clock_epoch" ]; then
+        info "System clock is older than /usr/lib/clock-epoch, setting it to @$clock_epoch"
+        date -s "@$clock_epoch" > /dev/null
+    fi
+    unset clock_epoch
+fi
+
 source_conf /etc/conf.d
 
 if getarg "rd.cmdline=ask"; then
