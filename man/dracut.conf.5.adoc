@@ -121,6 +121,11 @@ Specify a space-separated list of directories where to look for libraries.
 
 *install_items+=*" __<file>__[ __<file>__ ...] "::
 Specify additional files to include in the initramfs, separated by spaces.
+To include a file with a space in its name, escape the space with a backslash:
++
+----
+install_items+=" /usr/lib/firmware/brcm/brcmfmac4364-pcie.Apple\ Inc.-MacBookPro15,1.txt "
+----
 
 *remove_items+=*" __<file/dir>__[ __<file/dir>__ ...] "::
 Specify additional files or directories to remove from the generated initramfs,
@@ -132,7 +137,8 @@ Using this option is not recommended and is at your own risk.
 
 *install_optional_items+=*" __<file>__[ __<file>__ ...] "::
 Specify additional files to include in the initramfs, separated by spaces,
-if they exist.
+if they exist. To include a file with a space in its name, escape the space with
+a backslash, as shown for *install_items*.
 
 *compress=*"__{cat|bzip2|lzma|xz|gzip|lzop|lz4|zstd|<compressor [args ...]>}__"::
 Compress the generated initramfs using the passed compression program.
