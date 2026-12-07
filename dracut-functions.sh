@@ -1296,10 +1296,9 @@ _inst_rule_initqueue() {
 # udev rules always get installed in the same place, so
 # create a function to install them to make life simpler.
 inst_rules() {
-    local _target=/etc/udev/rules.d _rule _found
+    local _target="${udevdir}/rules.d" _rule _found
 
     inst_dir "${udevdir}/rules.d"
-    inst_dir "$_target"
     for _rule in "$@"; do
         unset _found
         if [ "${_rule#/}" = "$_rule" ]; then
