@@ -116,7 +116,8 @@ or _/etc/dracut.conf.d/myconf.conf_ configuration file (see man:dracut.conf[5]):
 
 == Boot parameters
 An initramfs generated without the "hostonly" mode, does not contain any system
-configuration files (except for some special exceptions), so the configuration
+configuration files (except for some special exceptions, or if
+"--include-system-configs" is used), so the configuration
 has to be done on the kernel command line. With this flexibility, you can easily
 boot from a changed root partition, without the need to recompile the initramfs
 image. So, you could completely change your root partition (move it inside a md

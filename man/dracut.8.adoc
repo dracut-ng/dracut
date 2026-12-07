@@ -438,6 +438,20 @@ Default:
     host-specific initrd arguments in the _etc/cmdline.d_ directory inside the
     generated initrd.
 
+**--include-system-configs**::
+    Install the host's system configuration files (e.g. _/etc/crypttab_,
+    _/etc/sysctl.d_, _/etc/modprobe.d_) into the initramfs, regardless of the
+    host-only mode. This is the default in host-only mode.
+    Combined with "--no-hostonly", the generated initramfs contains the dracut
+    modules and kernel drivers of a generic image, together with the host
+    configuration. This allows moving the installation to different hardware
+    while still honoring the system configuration. The configuration files can
+    be ignored at boot with **rd.hostonly=0**.
+
+**--no-include-system-configs**::
+    Do not install the host's system configuration files into the initramfs,
+    even in host-only mode. This is the default in generic mode.
+
 **--no-hostonly-default-device**::
     Do not generate implicit host devices like root, swap, fstab, etc.
     Use "--mount" or "--add-device" to explicitly add devices as needed.
