@@ -1255,16 +1255,6 @@ if ! [[ $outfile ]]; then
     fi
 
     if [[ $uefi == "yes" ]]; then
-        if [[ -n $uefi_secureboot_key && -z $uefi_secureboot_cert ]] || [[ -z $uefi_secureboot_key && -n $uefi_secureboot_cert ]]; then
-            dfatal "Need 'uefi_secureboot_key' and 'uefi_secureboot_cert' both to be set."
-            exit 1
-        fi
-
-        if [[ -n $uefi_secureboot_key && -n $uefi_secureboot_cert ]] && ! command -v sbsign &> /dev/null; then
-            dfatal "Need 'sbsign' to create a signed UEFI executable."
-            exit 1
-        fi
-
         BUILD_ID=$(cat "${dracutsysrootdir-}"/etc/os-release "${dracutsysrootdir-}"/usr/lib/os-release \
             | while read -r line || [[ $line ]]; do
                 [[ $line =~ BUILD_ID\=* ]] && eval "$line" && echo "$BUILD_ID" && break
@@ -2276,6 +2266,22 @@ if [[ $no_kernel != yes ]] && [[ -d $srcmods ]]; then
     fi
 fi
 
+verify_secureboot_config() {
+    local fatal
+
+    if [[ -n $uefi_secureboot_key && -z $uefi_secureboot_cert ]] || [[ -z $uefi_secureboot_key && -n $uefi_secureboot_cert ]]; then
+        dfatal "Need 'uefi_secureboot_key' and 'uefi_secureboot_cert' both to be set."
+        fatal=true
+    fi
+
+    if [[ -n $uefi_secureboot_key || -n $uefi_secureboot_cert ]] && ! command -v sbsign &> /dev/null; then
+        dfatal "Need 'sbsign' to create a signed UEFI executable."
+        fatal=true
+    fi
+
+    [[ -n $fatal ]] && return 1 || return 0
+}
+
 if ! [[ $print_cmdline ]] && ! [[ $printconfig ]]; then
     if [[ -f $outfile && ! $force ]]; then
         dfatal "Will not override existing initramfs ($outfile) without --force"
@@ -2305,6 +2311,11 @@ if ! [[ $print_cmdline ]] && ! [[ $printconfig ]]; then
     fi
 
     if [[ $uefi == yes ]]; then
+        if ! verify_secureboot_config; then
+            dfatal "Secure Boot configuration checks failed."
+            exit 1
+        fi
+
         if ! command -v "${OBJCOPY:-objcopy}" &> /dev/null; then
             dfatal "Need 'objcopy' to create a UEFI executable"
             exit 1
