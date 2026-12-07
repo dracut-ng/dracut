@@ -1196,6 +1196,32 @@ inst_multiple() {
     fi
 }
 
+# inst_list [-o] <list>
+# Install the files of a whitespace separated list, such as install_items.
+# A backslash escapes the character after it, so "/path/a\ b" is one file
+# with a space in its name. Shell wildcards in the items are expanded.
+# With -o, missing files are not an error.
+inst_list() {
+    local _item _optional
+    local -a _items=() _files=()
+    if [[ $1 == "-o" ]]; then
+        _optional=-o
+        shift
+    fi
+    # read without -r removes the escaping backslashes
+    # shellcheck disable=SC2162
+    read -d '' -a _items <<< "$*"
+    local IFS=
+    for _item in "${_items[@]}"; do
+        # Expand wildcards, but do not split the item again
+        # shellcheck disable=SC2206
+        _files+=($_item)
+    done
+    IFS=$' \t\n'
+    ((${#_files[@]} > 0)) || return 0
+    inst_multiple ${_optional:+"$_optional"} "${_files[@]}"
+}
+
 # install function specialized for hooks
 # $1 = type of hook, $2 = hook priority (lower runs first), $3 = hook
 # All hooks should be POSIX/SuS compliant, they will be sourced by init.

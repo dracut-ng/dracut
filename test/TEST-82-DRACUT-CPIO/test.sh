@@ -30,7 +30,10 @@ EOF
         --add-confdir "test" \
         "${dracut_cpio_params[@]}" \
         --include "$tdir/init.sh" /usr/lib/dracut/hooks/emergency/00-init.sh \
-        --install "poweroff"
+        --install "poweroff" \
+        --install "$TESTDIR/items/cmdline\\ file"
+
+    check_install_items
 
     "$testdir"/run-qemu \
         -daemonize -pidfile "$tdir/vm.pid" \
@@ -64,8 +67,29 @@ test_run() {
     test_dracut_cpio "strip" "--gzip" "--strip"
 }
 
+# Files with spaces in their names must be installed when the spaces are
+# escaped, from the configuration and from the command line. Wildcards in
+# the lists must still work.
+check_install_items() {
+    local listing f ret=0
+    listing=$(lsinitrd "$TESTDIR"/initramfs.testing)
+    for f in "conf file" "cmdline file" "optional file" "glob-match"; do
+        if ! grep -qF -- "${TESTDIR#/}/items/$f" <<< "$listing"; then
+            echo "Error: '$TESTDIR/items/$f' should have been included in the initramfs" >&2
+            ret=1
+        fi
+    done
+    return "$ret"
+}
+
 test_setup() {
-    mkdir -p "$TESTDIR"/cpio-test
+    mkdir -p "$TESTDIR"/cpio-test "$TESTDIR"/items "$TESTDIR"/dracut.conf.d
+    touch "$TESTDIR/items/conf file" "$TESTDIR/items/cmdline file" \
+        "$TESTDIR/items/optional file" "$TESTDIR/items/glob-match"
+    cat > "$TESTDIR"/dracut.conf.d/install-items.conf << EOF
+install_items+=" $TESTDIR/items/conf\\ file $TESTDIR/items/glob-* "
+install_optional_items+=" $TESTDIR/items/optional\\ file $TESTDIR/items/missing\\ file "
+EOF
 }
 
 # shellcheck disable=SC1090

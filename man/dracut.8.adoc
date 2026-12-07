@@ -498,6 +498,10 @@ example:
 ----
 # dracut --install "/bin/foo /sbin/bar"  ...
 ----
+To install a file with a space in its name, escape the space with a backslash:
+----
+# dracut --install '/usr/lib/firmware/a\ b.bin'  ...
+----
 ===============================
 
 **--remove** _<file/dir list>_::
@@ -506,6 +510,8 @@ example:
 
 **--install-optional** _<file list>_::
     Install the space separated list of files into the initramfs, if they exist.
+    To install a file with a space in its name, escape the space with a
+    backslash, as shown for *--install*.
 
 **--gzip**::
     Compress the generated initramfs using gzip.
