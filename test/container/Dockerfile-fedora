@@ -126,6 +126,16 @@ if [[ "${OPTION}" == "dtbloader" ]]; then \
     dnf -y swap kernel-core kernel-uki-dtbloader ;\
 fi
 
+# Fedora 46 ships the repo files in /usr/share/dnf5/repos.d, but mkosi-initrd
+# (mkosi <= 27.1) only copies /etc/yum.repos.d into its sandbox and fails with
+# "No match for argument: basesystem". dnf5 prefers a file in /etc over the one
+# with the same name in /usr/share, so copying them does not change anything else.
+# Fixed upstream by https://github.com/systemd/mkosi/pull/4532
+RUN \
+if [[ -d /usr/share/dnf5/repos.d ]]; then \
+    cp -n /usr/share/dnf5/repos.d/*.repo /etc/yum.repos.d/ ;\
+fi
+
 # CentOS Stream ships only qemu-kvm, but it disables the KVM accel when it's not available
 RUN \
 if [[ "${DISTRIBUTION}" =~ "centos:" ]]; then \
