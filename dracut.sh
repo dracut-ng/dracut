@@ -1222,7 +1222,7 @@ drivers_dir="${drivers_dir%"${drivers_dir##*[!/]}"}"
 [[ $machine_id_l ]] && machine_id="$machine_id_l"
 [[ $nvmf_nbft_mode_l ]] && nvmf_nbft_mode=$nvmf_nbft_mode_l
 
-TMPDIR="$(realpath -e "$tmpdir")"
+TMPDIR="$(realpath "$tmpdir")"
 readonly TMPDIR
 [ -d "$TMPDIR" ] || {
     printf "%s\n" "dracut[F]: Invalid tmpdir '$tmpdir'." >&2
@@ -1516,7 +1516,7 @@ export LC_MESSAGES=C kernel
 if [[ ${drivers_dir-} ]]; then
     srcmods="$drivers_dir"
 else
-    srcmods="$(realpath -e "${dracutsysrootdir-}/lib/modules/$kernel")"
+    srcmods="$(realpath "${dracutsysrootdir-}/lib/modules/$kernel")"
 fi
 export srcmods
 
