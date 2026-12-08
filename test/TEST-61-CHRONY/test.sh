@@ -81,21 +81,6 @@ start_ntpserver() {
     echo "$port"
 }
 
-stop_ntpserver() {
-    if [[ -s "$TESTDIR/chronyd.pid" ]]; then
-        local pid
-        pid=$(cat "$TESTDIR/chronyd.pid")
-        echo "Stopping NTP server (pid $pid)..." >&2
-        if ! kill "$pid" 2> /dev/null; then
-            if kill -0 "$pid" 2> /dev/null; then
-                echo "Error: kill failed and process $pid is still running" >&2
-                return 1
-            fi
-        fi
-        rm -f "$TESTDIR/chronyd.pid"
-    fi
-}
-
 test_run() {
     local ntp_port
     declare -a disk_args=()
@@ -190,7 +175,7 @@ test_setup() {
 
 test_cleanup() {
     stop_webserver
-    stop_ntpserver
+    stop_server "$TESTDIR/chronyd.pid" "NTP server"
 }
 
 # shellcheck disable=SC1090

@@ -273,18 +273,28 @@ start_webserver() {
 
 # Stop HTTP/HTTPS server that was started by start_webserver
 stop_webserver() {
-    if [[ -s "$TESTDIR/webserver.pid" ]]; then
-        pid=$(cat "$TESTDIR/webserver.pid")
-        echo "Stopping web server (pid $pid)..." >&2
-        kill "$pid"
-        rm -f "$TESTDIR/webserver.pid"
-    fi
+    stop_server "$TESTDIR/webserver.pid" "web server"
 }
 
+# Stop a server process from a given PID file.
+# If a name is specified, log that the server is stopped.
 stop_server() {
-    if [[ -s $TESTDIR/server.pid ]]; then
-        kill -TERM "$(cat "$TESTDIR"/server.pid)"
-        rm -f -- "$TESTDIR"/server.pid
+    local pidfile="${1-$TESTDIR/server.pid}"
+    local name="${2-}"
+
+    if [[ -s $pidfile ]]; then
+        local pid
+        pid=$(cat "$pidfile")
+        if [[ "$name" ]]; then
+            echo "Stopping $name (pid $pid)..." >&2
+        fi
+        if ! kill "$pid" 2> /dev/null; then
+            if kill -0 "$pid" 2> /dev/null; then
+                echo "Error: kill failed and process $pid is still running" >&2
+                return 1
+            fi
+        fi
+        rm -f -- "$pidfile"
     fi
 }
 
