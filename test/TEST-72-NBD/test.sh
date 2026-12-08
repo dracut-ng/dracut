@@ -159,11 +159,7 @@ client_run() {
     #                52:54:00:12:34:05 \
     #                "root=LABEL=dracut rd.luks.uuid=$ID_FS_UUID rd.lv.vg=dracut netroot=dhcp"
 
-    if [[ -s server.pid ]]; then
-        kill -TERM "$(cat "$TESTDIR"/server.pid)"
-        rm -f -- "$TESTDIR"/server.pid
-    fi
-
+    stop_server
 }
 
 make_encrypted_rootfs() {
@@ -263,10 +259,7 @@ test_setup() {
 }
 
 kill_server() {
-    if [[ -s $TESTDIR/server.pid ]]; then
-        kill -TERM "$(cat "$TESTDIR"/server.pid)"
-        rm -f -- "$TESTDIR"/server.pid
-    fi
+    stop_server
 }
 
 test_cleanup() {
