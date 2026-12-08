@@ -132,7 +132,11 @@ test_setup() {
     fi
 
     if command -v mkosi-initrd &> /dev/null; then
-        mkosi-initrd --kernel-version "$KVERSION" -t directory -o mkosi -O "$TESTDIR"
+        # mkosi 27 fails to copy a '-t directory' output (IsADirectoryError),
+        # so build a cpio archive and unpack it
+        mkosi-initrd --kernel-version "$KVERSION" -t cpio -o mkosi.cpio -O "$TESTDIR"
+        mkdir -p "$TESTDIR"/mkosi
+        (cd "$TESTDIR"/mkosi && lsinitrd --unpack "$TESTDIR"/mkosi.cpio)
 
         find "$TESTDIR"/mkosi/usr/lib/systemd/system/initrd.target.wants/ -printf "%f\n" | sort -u > systemd-mkosi
         find "$TESTDIR"/initrd/dracut.*/initramfs/usr/lib/systemd/system/initrd.target.wants/ -printf "%f\n" | sort -u > systemd-dracut
