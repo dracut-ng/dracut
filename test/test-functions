@@ -277,7 +277,7 @@ stop_webserver() {
         pid=$(cat "$TESTDIR/webserver.pid")
         echo "Stopping web server (pid $pid)..." >&2
         kill "$pid"
-        rm "$TESTDIR/webserver.pid"
+        rm -f "$TESTDIR/webserver.pid"
     fi
 }
 
