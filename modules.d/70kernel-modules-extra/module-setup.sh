@@ -178,7 +178,10 @@ installkernel() {
         | tr -d ':' \
         | (
             cd "$depmod_module_dir" || exit
-            xargs -r realpath -se --
+            while read -r _f || [[ $_f ]]; do
+                [[ $_f == /* ]] || _f="$PWD/$_f"
+                [[ -e $_f ]] && printf '%s\n' "$_f"
+            done
         ) \
         | instmods || return 1
 
