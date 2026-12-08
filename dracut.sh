@@ -1538,8 +1538,7 @@ dracut_module_included() {
 dracut_module_path() {
     local _dir
 
-    # shellcheck disable=SC2231
-    for _dir in "${dracutbasedir}"/modules.d/??${1}; do
+    for _dir in "${dracutbasedir}"/modules.d/??"${1}"; do
         echo "$_dir"
         return 0
     done
