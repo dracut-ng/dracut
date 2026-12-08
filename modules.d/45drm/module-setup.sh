@@ -40,8 +40,7 @@ installkernel() {
             mapfile -t -O "${#_mods[@]}" _mods < "$i"
         done
         if ((${#_mods[@]})); then
-            # shellcheck disable=SC2068
-            if hostonly="" dracut_instmods --silent -o -s "drm_crtc_init|drm_dev_register|drm_encoder_init" -S "iw_handler_get_spy" ${_mods[@]}; then
+            if hostonly="" dracut_instmods --silent -o -s "drm_crtc_init|drm_dev_register|drm_encoder_init" -S "iw_handler_get_spy" "${_mods[@]}"; then
                 if strstr "$(modinfo -F filename "${_mods[@]}" 2> /dev/null)" radeon.ko; then
                     hostonly='' instmods amdkfd
                 fi
