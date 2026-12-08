@@ -98,8 +98,6 @@ install() {
     gather_vars() {
         local item map value
 
-        # FIXME: double check
-        # shellcheck disable=SC2068
         for item in "$@"; do
             read -r -a item <<< "${item/:/ }"
             for map in ${item[1]//,/ }; do
