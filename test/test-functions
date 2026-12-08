@@ -281,6 +281,13 @@ stop_webserver() {
     fi
 }
 
+stop_server() {
+    if [[ -s $TESTDIR/server.pid ]]; then
+        kill -TERM "$(cat "$TESTDIR"/server.pid)"
+        rm -f -- "$TESTDIR"/server.pid
+    fi
+}
+
 # Wait for the server QEMU has been started up.
 # It should print "Serving" in the server log in that case.
 wait_for_server_startup() {
