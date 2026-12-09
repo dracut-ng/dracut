@@ -832,8 +832,8 @@ static char *expand_runpath(const char *input, const char *src, const Elf64_Ehdr
                         goto oom;
 
                 result = replaced;
-                strcpy(result + prefix_len, varval);
-                strcpy(result + prefix_len + varval_len, current + offset + rmatch[0].rm_eo);
+                memcpy(result + prefix_len, varval, varval_len);
+                memcpy(result + prefix_len + varval_len, current + offset + rmatch[0].rm_eo, suffix_len + 1);
 
                 current = result;
                 offset = prefix_len + varval_len;
@@ -2051,7 +2051,9 @@ static int install_firmware_fullpath(const char *fwpath, bool maybe_compressed)
 
                 _asprintf(&fwpath_compressed, "%s.zst", fwpath);
                 if (access(fwpath_compressed, F_OK) != 0) {
-                        strcpy(fwpath_compressed + strlen(fwpath) + 1, "xz");
+                        free(fwpath_compressed);
+                        fwpath_compressed = NULL;
+                        _asprintf(&fwpath_compressed, "%s.xz", fwpath);
                         if (access(fwpath_compressed, F_OK) != 0) {
                                 log_debug("stat(%s) != 0", fwpath);
                                 return 1;
@@ -2119,7 +2121,9 @@ static int install_firmware(struct kmod_module *mod)
                                         _asprintf(&fwpath_compressed, "%s.zst", fwpath);
                                         found_this = install_firmware_glob(fwpath_compressed);
                                         if (!found_this) {
-                                                strcpy(fwpath_compressed + strlen(fwpath) + 1, "xz");
+                                                free(fwpath_compressed);
+                                                fwpath_compressed = NULL;
+                                                _asprintf(&fwpath_compressed, "%s.xz", fwpath);
                                                 found_this = install_firmware_glob(fwpath_compressed);
                                         }
                                 }
