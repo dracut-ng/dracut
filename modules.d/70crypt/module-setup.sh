@@ -112,7 +112,7 @@ install() {
             echo "$_dev $(blkid "$_dev" -s UUID -o value)" >> "${initdir}/etc/block_uuid.map"
 
             # loop through the options to check for the force option
-            luksoptions=${_luksoptions}
+            luksoptions=${_luksoptions%%#*}
             OLD_IFS="${IFS}"
             IFS=,
             # shellcheck disable=SC2086
