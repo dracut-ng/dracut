@@ -55,9 +55,6 @@ jobs:
                     - "22"
                     - "30"
                     - "50"
-                    - "80"
-                    - "82"
-                    - "83"
                 exclude:
                     # fedora:dtbloader-latest is only available on arm
                     - container: fedora:dtbloader-latest
@@ -65,6 +62,49 @@ jobs:
                     # https://github.com/void-linux/void-packages/issues/62317
                     - container: void:latest
                       test: "15"
+        container:
+            image: ghcr.io/dracut-ng/${{ matrix.container }}
+            options: '--device=/dev/kvm --privileged'
+        steps:
+            - name: "Checkout Repository"
+              uses: actions/checkout@v7
+            - name: "${{ matrix.container }} TEST-${{ matrix.test }}"
+              run: ./test/test-container.sh "TEST-${{ matrix.test }}" ${{ matrix.test }}
+    # basic-unit is split from basic because the job matrix has a limit of 256 jobs
+    basic-unit:
+        name: ${{ matrix.test }} on ${{ matrix.container }} on ${{ matrix.architecture.tag }}
+        runs-on: ${{ matrix.architecture.runner }}
+        timeout-minutes: ${{ matrix.architecture.timeout }}
+        concurrency:
+            group: >
+                daily-basic-unit-${{ github.workflow }}-${{ github.ref }}
+                -${{ matrix.container }}-${{ matrix.test }}-${{ matrix.architecture.tag }}
+            cancel-in-progress: true
+        strategy:
+            fail-fast: false
+            matrix:
+                architecture:
+                    - runner: ubuntu-24.04
+                      tag: amd
+                      timeout: 10
+                    - runner: ubuntu-24.04-arm
+                      tag: arm
+                      timeout: 40
+                container:
+                    - debian:latest
+                    - debian:sid
+                    - fedora:latest
+                    - fedora:rawhide
+                    - gentoo:latest
+                    - opensuse:latest
+                    - ubuntu:devel
+                    - ubuntu:rolling
+                    - void:latest
+                test:
+                    - "80"
+                    - "82"
+                    - "83"
+                exclude:
                     # cpio is not installed on Debian/Ubuntu
                     - container: debian:sid
                       test: "83"
