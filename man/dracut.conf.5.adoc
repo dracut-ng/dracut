@@ -215,6 +215,14 @@ Store host-specific kernel command-line arguments in the initramfs when
 set to "yes". If left unset, it automatically enables when **hostonly="yes"**
 (unless running inside a chroot or inside a container). (default=unset)
 
+*include_system_configs=*"__{yes|no}__"::
+Install the host's system configuration files (e.g. _/etc/crypttab_,
+_/etc/sysctl.d_, _/etc/modprobe.d_) into the initramfs. If left unset, it
+follows **hostonly**. With **hostonly="no"** and
+**include_system_configs="yes"** the initramfs contains the dracut modules and
+kernel drivers of a generic image, together with the host configuration, so the
+installation can be moved to different hardware. (default=unset)
+
 *hostonly_nics+=*" [__<nic>__[ __<nic>__ ...]] "::
 Only enable listed NICs in the initramfs. The list can be empty, so other
 modules can install only the necessary network drivers.

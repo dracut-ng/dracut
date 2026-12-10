@@ -201,6 +201,15 @@ Creates initial ramdisk images for preloading modules
                          in the initramfs.
   --no-hostonly-cmdline Do not store kernel command line arguments needed
                          in the initramfs.
+  --include-system-configs
+                        Include the host's system configuration files (e.g.
+                         /etc/crypttab, /etc/sysctl.d) in the initramfs, even
+                         if host-only mode is disabled. Combined with
+                         "--no-hostonly", the image contains the drivers of a
+                         generic image plus the host configuration.
+  --no-include-system-configs
+                        Do not include the host's system configuration files
+                         in the initramfs, even in host-only mode.
   --no-hostonly-default-device
                         Do not generate implicit host devices like root,
                          swap, fstab, etc. Use "--mount" or "--add-device"
@@ -452,6 +461,8 @@ rearrange_params() {
             --long hostonly-mode: \
             --long hostonly-cmdline \
             --long no-hostonly-cmdline \
+            --long include-system-configs \
+            --long no-include-system-configs \
             --long no-hostonly-default-device \
             --long persistent-policy: \
             --long fstab \
@@ -587,6 +598,7 @@ fscks=
 fstab_lines=()
 fw_dir=
 hostonly_cmdline=
+include_system_configs=
 kernel_only=
 kmsgloglvl=
 libdirs=
@@ -895,6 +907,12 @@ while :; do
                 --no-hostonly-cmdline)
                     hostonly_cmdline_l="no"
                     ;;
+                --include-system-configs)
+                    include_system_configs_l="yes"
+                    ;;
+                --no-include-system-configs)
+                    include_system_configs_l="no"
+                    ;;
                 --no-hostonly-default-device)
                     hostonly_default_device="no"
                     ;;
@@ -1174,6 +1192,7 @@ drivers_dir="${drivers_dir%"${drivers_dir##*[!/]}"}"
 [[ $prefix == "/" ]] && unset prefix
 [[ $hostonly_l ]] && hostonly=$hostonly_l
 [[ $hostonly_cmdline_l ]] && hostonly_cmdline=$hostonly_cmdline_l
+[[ $include_system_configs_l ]] && include_system_configs=$include_system_configs_l
 [[ $hostonly_mode_l ]] && hostonly_mode=$hostonly_mode_l
 # shellcheck disable=SC2034
 [[ $i18n_install_all_l ]] && i18n_install_all=$i18n_install_all_l
@@ -1444,6 +1463,34 @@ esac
 # make sure these variables are never unset
 hostonly=${hostonly-}
 hostonly_mode=${hostonly_mode-}
+
+# include_system_configs follows the host-only mode, unless set explicitly
+case ${include_system_configs-} in
+    '')
+        if [[ $hostonly ]]; then
+            include_system_configs="yes"
+        else
+            include_system_configs="no"
+        fi
+        ;;
+    yes | no) ;;
+    *)
+        dfatal "Invalid value '$include_system_configs' for include_system_configs."
+        exit 1
+        ;;
+esac
+
+# $hostonly decides which dracut modules and kernel drivers are selected
+# (check() and installkernel()). install() and cmdline() of the dracut modules
+# see $hostonly set according to include_system_configs instead, so that they
+# install the host configuration files. $hostonly_hardware keeps the
+# host-only value for hardware decisions inside install().
+hostonly_hardware=$hostonly
+if [[ $include_system_configs == yes ]]; then
+    hostonly_configs="-h"
+else
+    hostonly_configs=""
+fi
 
 if [[ $reproducible == yes ]] && [[ -z ${SOURCE_DATE_EPOCH-} ]]; then
     SOURCE_DATE_EPOCH=$(stat -c %Y "$dracutbasedir/dracut-functions.sh")
@@ -1724,8 +1771,12 @@ module_cmdline() {
     cmdline() { :; }
     # shellcheck disable=SC1090
     . "$_moddir"/module-setup.sh
+    # host configuration is controlled by include_system_configs
+    local _hostonly=${hostonly-}
+    hostonly=$hostonly_configs
     moddir="$_moddir" cmdline
     _ret=$?
+    hostonly=$_hostonly
     unset "${module_functions[@]}"
     return $_ret
 }
@@ -1760,8 +1811,12 @@ module_install() {
     install() { :; }
     # shellcheck disable=SC1090
     . "$_moddir"/module-setup.sh
+    # host configuration files are controlled by include_system_configs
+    local _hostonly=${hostonly-}
+    hostonly=$hostonly_configs
     moddir="$_moddir" install
     _ret=$?
+    hostonly=$_hostonly
     unset "${module_functions[@]}"
     return $_ret
 }
@@ -2209,49 +2264,49 @@ set_global_var() {
 
 # dbus global variables
 set_global_var "dbus" "dbus" "/usr/share/dbus-1"
-[[ $hostonly ]] && set_global_var "dbus" "dbusconfdir" "/etc/dbus-1"
+[[ $include_system_configs == yes ]] && set_global_var "dbus" "dbusconfdir" "/etc/dbus-1"
 set_global_var "dbus" "dbusinterfaces" "${dbus}/interfaces"
-[[ $hostonly ]] && set_global_var "dbus" "dbusinterfacesconfdir" "${dbusconfdir}/interfaces"
+[[ $include_system_configs == yes ]] && set_global_var "dbus" "dbusinterfacesconfdir" "${dbusconfdir}/interfaces"
 set_global_var "dbus" "dbusservices" "${dbus}/services"
-[[ $hostonly ]] && set_global_var "dbus" "dbusservicesconfdir" "${dbusconfdir}/services"
+[[ $include_system_configs == yes ]] && set_global_var "dbus" "dbusservicesconfdir" "${dbusconfdir}/services"
 set_global_var "dbus" "dbussession" "${dbus}/session.d"
-[[ $hostonly ]] && set_global_var "dbus" "dbussessionconfdir" "${dbusconfdir}/session.d"
+[[ $include_system_configs == yes ]] && set_global_var "dbus" "dbussessionconfdir" "${dbusconfdir}/session.d"
 set_global_var "dbus" "dbussystem" "${dbus}/system.d"
-[[ $hostonly ]] && set_global_var "dbus" "dbussystemconfdir" "${dbusconfdir}/system.d"
+[[ $include_system_configs == yes ]] && set_global_var "dbus" "dbussystemconfdir" "${dbusconfdir}/system.d"
 set_global_var "dbus" "dbussystemservices" "${dbus}/system-services"
-[[ $hostonly ]] && set_global_var "dbus" "dbussystemservicesconfdir" "${dbusconfdir}/system-services"
+[[ $include_system_configs == yes ]] && set_global_var "dbus" "dbussystemservicesconfdir" "${dbusconfdir}/system-services"
 
 # udev global variables
 set_global_var "udev" "udevdir" "/lib/udev:/lib/udev/ata_id" "/usr/lib/udev:/usr/lib/udev/ata_id"
-[[ $hostonly ]] && set_global_var "udev" "udevconfdir" "/etc/udev"
+[[ $include_system_configs == yes ]] && set_global_var "udev" "udevconfdir" "/etc/udev"
 set_global_var "udev" "udevrulesdir" "${udevdir}/rules.d"
 
 # systemd global variables
 set_global_var "systemd" "prefix:systemdprefix" "/usr"
 set_global_var "systemd" "systemdutildir" "/lib/systemd:/lib/systemd/systemd-udevd" "/usr/lib/systemd:/usr/lib/systemd/systemd-udevd"
-[[ $hostonly ]] && set_global_var "systemd" "systemdutilconfdir" "/etc/systemd"
+[[ $include_system_configs == yes ]] && set_global_var "systemd" "systemdutilconfdir" "/etc/systemd"
 set_global_var "systemd" "environment" "/usr/lib/environment.d"
 set_global_var "systemd" "modulesload" "/usr/lib/modules-load.d"
-[[ $hostonly ]] && set_global_var "systemd" "modulesloadconfdir" "/etc/modules-load.d"
+[[ $include_system_configs == yes ]] && set_global_var "systemd" "modulesloadconfdir" "/etc/modules-load.d"
 set_global_var "systemd" "sysctld" "/usr/lib/sysctl.d"
-[[ $hostonly ]] && set_global_var "systemd" "sysctlconfdir" "/etc/sysctl.d"
+[[ $include_system_configs == yes ]] && set_global_var "systemd" "sysctlconfdir" "/etc/sysctl.d"
 set_global_var "systemd" "systemdcatalog" "${systemdutildir}/catalog"
 set_global_var "systemd" "systemdnetwork" "${systemdutildir}/network"
-[[ $hostonly ]] && set_global_var "systemd" "systemdnetworkconfdir" "${systemdutilconfdir}/network"
+[[ $include_system_configs == yes ]] && set_global_var "systemd" "systemdnetworkconfdir" "${systemdutilconfdir}/network"
 set_global_var "systemd" "systemdntpunits" "${systemdutildir}/ntp-units.d"
-[[ $hostonly ]] && set_global_var "systemd" "systemdntpunitsconfdir" "${systemdutilconfdir}/ntp-units.d"
+[[ $include_system_configs == yes ]] && set_global_var "systemd" "systemdntpunitsconfdir" "${systemdutilconfdir}/ntp-units.d"
 set_global_var "systemd" "systemdportable" "${systemdutildir}/portable"
 set_global_var "systemd" "systemdsystemunitdir" "${systemdutildir}/system"
-[[ $hostonly ]] && set_global_var "systemd" "systemdsystemconfdir" "${systemdutilconfdir}/system"
+[[ $include_system_configs == yes ]] && set_global_var "systemd" "systemdsystemconfdir" "${systemdutilconfdir}/system"
 set_global_var "systemd" "systemduser" "${systemdutildir}/user"
 set_global_var "systemd" "sysusers" "/usr/lib/sysusers.d"
-[[ $hostonly ]] && set_global_var "systemd" "sysusersconfdir" "/etc/sysusers.d"
+[[ $include_system_configs == yes ]] && set_global_var "systemd" "sysusersconfdir" "/etc/sysusers.d"
 set_global_var "systemd" "tmpfilesdir" "/lib/tmpfiles.d" "/usr/lib/tmpfiles.d"
 set_global_var "systemd" "modversion:systemdversion" "0"
 
 # libkmod global variables
 set_global_var "libkmod" "depmodd" "/usr/lib/depmod.d"
-[[ $hostonly ]] && set_global_var "libkmod" "depmodconfdir" "/etc/depmod.d"
+[[ $include_system_configs == yes ]] && set_global_var "libkmod" "depmodconfdir" "/etc/depmod.d"
 
 # Modules should check for JSON support in dracut-install before using it.
 DRACUT_INSTALL_JSON=
@@ -2437,9 +2492,11 @@ if ((${#add_device_l[@]})); then
     push_user_devs "${add_device_l[@]}"
 fi
 
-if [[ ${hostonly-} ]] && [[ $hostonly_default_device != "no" ]]; then
-    # in hostonly mode, determine all devices, which have to be accessed
-    # and examine them for filesystem types
+if { [[ ${hostonly-} ]] || [[ $include_system_configs == yes ]]; } \
+    && [[ $hostonly_default_device != "no" ]]; then
+    # in hostonly mode (or when including the host configuration), determine
+    # all devices, which have to be accessed and examine them for filesystem
+    # types
 
     for mp in \
         "/" \
@@ -2589,7 +2646,7 @@ export initdir dracutbasedir \
     host_fs_types host_devs user_devs swap_devs sshkey add_fstab \
     DRACUT_VERSION \
     prefix filesystems drivers \
-    hostonly_cmdline loginstall \
+    hostonly_cmdline include_system_configs hostonly_hardware loginstall \
     squashdir squash_compress
 
 if [[ $printconfig ]]; then
@@ -2604,6 +2661,7 @@ if [[ $printconfig ]]; then
         fscks \
         fw_dir \
         hostonly_cmdline \
+        include_system_configs \
         initrdname \
         kernel_only \
         kmsgloglvl \
