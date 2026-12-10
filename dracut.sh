@@ -2358,7 +2358,7 @@ fi
 
 if [[ $early_microcode == yes ]]; then
     if [[ ${hostonly-} ]]; then
-        if [[ $(get_cpu_vendor) == "AMD" || $(get_cpu_vendor) == "Intel" ]]; then
+        if [[ $(get_cpu_vendor) == "AMD" || $(get_cpu_vendor) == "Intel" || $(get_cpu_vendor) == "Hygon" ]]; then
             check_kernel_config CONFIG_MICROCODE || unset early_microcode
         else
             unset early_microcode
@@ -2990,14 +2990,15 @@ cpio_extract() {
 
 if [[ $early_microcode == yes ]]; then
     dinfo "*** Generating early-microcode cpio image ***"
-    ucode_dir=(amd-ucode intel-ucode)
-    ucode_dest=(AuthenticAMD.bin GenuineIntel.bin)
+    ucode_dir=(amd-ucode intel-ucode hygon-ucode)
+    ucode_dest=(AuthenticAMD.bin GenuineIntel.bin HygonGenuine.bin)
     _dest_dir="$early_cpio_dir/d/kernel/x86/microcode"
-    _dest_idx="0 1"
+    _dest_idx="0 1 2"
     mkdir -p "$_dest_dir"
     if [[ ${hostonly-} ]]; then
         [[ $(get_cpu_vendor) == "AMD" ]] && _dest_idx="0"
         [[ $(get_cpu_vendor) == "Intel" ]] && _dest_idx="1"
+	[[ $(get_cpu_vendor) == "Hygon" ]] && _dest_idx="2"
     fi
     for idx in $_dest_idx; do
         _fw=${ucode_dir[$idx]}
