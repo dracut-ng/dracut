@@ -35,6 +35,7 @@ RUN zypper --non-interactive install --no-recommends \
     iscsiuio \
     kbd \
     kernel-vanilla \
+    kexec-tools \
     libarchive13 \
     libfido2 \
     libkmod-devel \
