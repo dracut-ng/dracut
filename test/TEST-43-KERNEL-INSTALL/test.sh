@@ -56,10 +56,28 @@ test_setup() {
     cp "${basedir}"/dracut.conf.d/rescue/*.conf /run/initramfs/dracut.conf.d/
 
     # using kernell-install to invoke dracut
-    mkdir -p "$BOOT_ROOT/$TOKEN/$KVERSION" "$BOOT_ROOT/loader/entries" "$BOOT_ROOT/$TOKEN/0-rescue/loader/entries"
+    mkdir -p "$BOOT_ROOT/$TOKEN/$KVERSION" "$BOOT_ROOT/loader/entries"
     kernel-install add "$KVERSION" "$KIMAGE"
     if [[ ! -e "$BOOT_ROOT/$TOKEN/$KVERSION"/initrd ]]; then
         echo "Error: kernel-install failed to create $BOOT_ROOT/$TOKEN/$KVERSION/initrd" >&2
+        return 1
+    fi
+
+    # test with a custom entry token different from machine-id
+    CUSTOM_TOKEN="custom-entry-token"
+    mkdir -p "$BOOT_ROOT/$CUSTOM_TOKEN/$KVERSION"
+    kernel-install add --entry-token "literal:$CUSTOM_TOKEN" "$KVERSION" "$KIMAGE"
+    if [[ ! -e "$BOOT_ROOT/$CUSTOM_TOKEN/0-rescue/initrd" ]]; then
+        echo "Error: kernel-install failed to create rescue initrd with custom entry token at $BOOT_ROOT/$CUSTOM_TOKEN/0-rescue/initrd" >&2
+        return 1
+    fi
+    # the loader entry must use the entry token, not the machine-id
+    if [[ ! -e "$BOOT_ROOT/loader/entries/$CUSTOM_TOKEN-0-rescue.conf" ]]; then
+        echo "Error: rescue loader entry not created at entry-token path $BOOT_ROOT/loader/entries/$CUSTOM_TOKEN-0-rescue.conf" >&2
+        return 1
+    fi
+    if ! grep -q "^linux */$CUSTOM_TOKEN/0-rescue/linux" "$BOOT_ROOT/loader/entries/$CUSTOM_TOKEN-0-rescue.conf"; then
+        echo "Error: rescue loader entry does not point to $CUSTOM_TOKEN/0-rescue/linux" >&2
         return 1
     fi
 }
