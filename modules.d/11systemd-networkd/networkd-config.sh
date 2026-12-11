@@ -12,7 +12,8 @@ for _gen in /usr/lib/systemd/systemd-network-generator \
     /lib/systemd/systemd-network-generator; do
     [ -x "$_gen" ] || continue
     rm -rf "$_root"
-    SYSTEMD_PROC_CMDLINE="$(getcmdline)" "$_gen" --root="$_root"
+    getcmdline > /dev/null
+    SYSTEMD_PROC_CMDLINE="$CMDLINE" "$_gen" --root="$_root"
     [ -d "$_root/run/systemd" ] && cp -R "$_root/run/systemd/." /run/systemd/
     rm -rf "$_root"
     break

@@ -107,7 +107,8 @@ test_run() {
 
         # shellcheck disable=SC2317,SC2329  # called later by getarg in dracut-lib.sh
         getcmdline() {
-            echo "rd.break=cmdline rd.lvm rd.auto=0 rd.auto rd.retry=10"
+            export CMDLINE="rd.break=cmdline rd.lvm rd.auto=0 rd.auto rd.retry=10"
+            printf '%s' "$CMDLINE"
         }
         RDRETRY=$(getarg rd.retry)
         [[ $RDRETRY == "10" ]] || ret=$((ret + 1))
@@ -117,7 +118,8 @@ test_run() {
 
         # shellcheck disable=SC2317,SC2329  # called later by getarg in dracut-lib.sh
         getcmdline() {
-            echo "rd.break=cmdlined rd.lvm=0 rd.auto rd.auto=1 rd.auto=0"
+            export CMDLINE="rd.break=cmdlined rd.lvm=0 rd.auto rd.auto=1 rd.auto=0"
+            printf '%s' "$CMDLINE"
         }
         getarg rd.break=cmdline && ret=$((ret + 1))
         getargbool 1 rd.lvm && ret=$((ret + 1))
@@ -125,7 +127,8 @@ test_run() {
 
         # shellcheck disable=SC2317,SC2329  # called later by getarg in dracut-lib.sh
         getcmdline() {
-            echo "ip=a ip=b ip=dhcp6"
+            export CMDLINE="ip=a ip=b ip=dhcp6"
+            printf '%s' "$CMDLINE"
         }
         getargs "ip=dhcp6" &> /dev/null || ret=$((ret + 1))
         readarray -t args < <(getargs "ip=")
@@ -137,7 +140,8 @@ test_run() {
 
         # shellcheck disable=SC2317,SC2329  # called later by getarg in dracut-lib.sh
         getcmdline() {
-            echo "bridge bridge=val"
+            export CMDLINE="bridge bridge=val"
+            printf '%s' "$CMDLINE"
         }
         readarray -t args < <(getargs bridge=)
         RESULT=("bridge" "val")
@@ -148,7 +152,8 @@ test_run() {
 
         # shellcheck disable=SC2317,SC2329  # called later by getarg in dracut-lib.sh
         getcmdline() {
-            echo "rd.break rd.md.uuid=bf96e457:230c9ad4:1f3e59d6:745cf942 rd.md.uuid=bf96e457:230c9ad4:1f3e59d6:745cf943 rd.shell"
+            export CMDLINE="rd.break rd.md.uuid=bf96e457:230c9ad4:1f3e59d6:745cf942 rd.md.uuid=bf96e457:230c9ad4:1f3e59d6:745cf943 rd.shell"
+            printf '%s' "$CMDLINE"
         }
         readarray -t args < <(getargs rd.md.uuid -d rd_MD_UUID=)
         RESULT=("bf96e457:230c9ad4:1f3e59d6:745cf942" "bf96e457:230c9ad4:1f3e59d6:745cf943")
