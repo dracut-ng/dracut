@@ -271,7 +271,10 @@ its name, this command only sets initrd parameters.
 Only install kernel drivers and firmware files (default=no).
 
 *no_kernel=*"__{yes|no}__"::
-Do not install kernel drivers and firmware files (default=no).
+Do not install kernel drivers and firmware files (default=no). If not set and
+the kernel configuration of the target kernel is found and shows that the
+kernel was built without loadable module support (_CONFIG_MODULES_ is not set),
+it defaults to yes.
 
 *acpi_override=*"__{yes|no}__"::
 +
