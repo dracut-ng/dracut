@@ -776,13 +776,16 @@ check_kernel_module() {
 }
 
 # get_cpu_vendor
-# Only two values are returned: AMD or Intel
+# Only three values are returned: AMD or Intel or Hygon
 get_cpu_vendor() {
     if grep -qE AMD /proc/cpuinfo; then
         printf "AMD"
     fi
     if grep -qE Intel /proc/cpuinfo; then
         printf "Intel"
+    fi
+    if grep -qE Hygon /proc/cpuinfo; then
+	printf "Hygon"
     fi
 }
 
@@ -802,6 +805,9 @@ get_ucode_file() {
         else
             printf "microcode_amd.bin"
         fi
+    fi
+    if [[ "$(get_cpu_vendor)" == "Hygon" ]]; then
+	    printf "microcode_hygon_fam%xh.bin" "$family"
     fi
     if [[ "$(get_cpu_vendor)" == "Intel" ]]; then
         # The /proc/cpuinfo are in decimal.
