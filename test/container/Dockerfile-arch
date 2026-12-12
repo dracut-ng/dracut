@@ -7,6 +7,7 @@
 # - both dbus-daemon and dbus-broker
 # - dmraid (not activly maintained)
 # - network: network-manager, systemd-networkd
+# - no halt, poweroff and reboot binaries (systemd-sysvcompat is removed)
 
 # Not installed
 # - cifs-utils (no need, tested elsewhere)
@@ -80,3 +81,8 @@ RUN pacman --noconfirm -Syu \
     xz \
     zstd \
     && yes | pacman -Scc
+
+# Test that dracut works without systemd-sysvcompat, which provides halt,
+# poweroff and reboot. The base package depends on it, so ignore dependencies.
+# https://github.com/dracut-ng/dracut/issues/2798
+RUN pacman --noconfirm -Rdd systemd-sysvcompat
