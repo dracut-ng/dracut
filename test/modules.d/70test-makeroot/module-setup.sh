@@ -6,7 +6,8 @@ check() {
 }
 
 depends() {
-    echo "rootfs-block kernel-modules qemu initqueue"
+    # shutdown provides poweroff, which the create-root scripts call
+    echo "rootfs-block kernel-modules qemu initqueue shutdown"
 }
 
 install() {

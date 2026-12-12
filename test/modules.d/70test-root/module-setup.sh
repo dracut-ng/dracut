@@ -7,7 +7,8 @@ check() {
 
 depends() {
     local deps
-    deps="terminfo"
+    # shutdown provides poweroff, which test-init.sh calls
+    deps="terminfo shutdown"
 
     if [[ ${V-} == "2" ]]; then
         deps+=" debug"
@@ -26,20 +27,6 @@ install() {
     inst_simple /etc/os-release
 
     inst_multiple mkdir ln dd mount umount setsid sync cat grep
-
-    # poweroff is shipped in a separate package on some distributions (e.g.
-    # systemd-sysvcompat on Arch Linux). test-init.sh only calls "poweroff -f",
-    # which systemctl handles without contacting PID 1.
-    local _systemctl
-    if find_binary poweroff > /dev/null; then
-        inst_multiple poweroff
-    elif _systemctl=$(find_binary systemctl); then
-        inst_multiple systemctl
-        ln_r "$_systemctl" /usr/sbin/poweroff
-    else
-        dfatal "Could not find poweroff or systemctl to provide it"
-        return 1
-    fi
 
     if dracut_module_included "systemd"; then
         inst_simple "$moddir/testsuite.target" "${systemdsystemunitdir}/testsuite.target"
