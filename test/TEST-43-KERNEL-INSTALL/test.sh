@@ -62,6 +62,42 @@ test_setup() {
         echo "Error: kernel-install failed to create $BOOT_ROOT/$TOKEN/$KVERSION/initrd" >&2
         return 1
     fi
+
+    # layout=other: 90-dracut-direct-initrd.install installs the initrd as
+    # /boot/initramfs-<version>.img; bind mount a test directory over /boot in
+    # a private mount namespace to not touch the host /boot
+    local direct_boot="$TESTDIR"/direct-boot
+    local direct_initrd="$direct_boot/initramfs-$KVERSION.img"
+    mkdir -p "$TESTDIR"/kernel-other "$direct_boot" /boot
+    printf "layout=other\ninitrd_generator=dracut\nuki_generator=none\n" > "$TESTDIR"/kernel-other/install.conf
+
+    # the kernel image may be in /boot (e.g. on Debian and Ubuntu), which is
+    # hidden by the bind mount below
+    local direct_kimage="$TESTDIR"/vmlinuz-direct
+    cp "$KIMAGE" "$direct_kimage"
+
+    kernel_install_other() {
+        # shellcheck disable=SC2016
+        KERNEL_INSTALL_CONF_ROOT="$TESTDIR"/kernel-other \
+            KERNEL_INSTALL_PLUGINS="${basedir}/install.d/50-dracut.install ${basedir}/install.d/90-dracut-direct-initrd.install" \
+            unshare -m sh -c 'mount --bind "$1" /boot && shift && exec kernel-install "$@"' sh "$direct_boot" "$@"
+    }
+
+    kernel_install_other add "$KVERSION" "$direct_kimage"
+    if [[ ! -s $direct_initrd ]]; then
+        echo "Error: kernel-install failed to create $direct_initrd" >&2
+        return 1
+    fi
+    if [[ "$(stat -c %a "$direct_initrd")" != 600 ]]; then
+        echo "Error: $direct_initrd has mode $(stat -c %a "$direct_initrd"), expected 600" >&2
+        return 1
+    fi
+
+    kernel_install_other remove "$KVERSION"
+    if [[ -e $direct_initrd ]]; then
+        echo "Error: kernel-install failed to remove $direct_initrd" >&2
+        return 1
+    fi
 }
 
 # shellcheck disable=SC1090
