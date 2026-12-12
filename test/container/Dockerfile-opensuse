@@ -33,6 +33,7 @@ RUN zypper --non-interactive install --no-recommends \
     iproute2 \
     iputils \
     iscsiuio \
+    jq \
     kbd \
     kernel-vanilla \
     kexec-tools \
@@ -45,6 +46,7 @@ RUN zypper --non-interactive install --no-recommends \
     nbd \
     NetworkManager \
     nfs-kernel-server \
+    nvme-cli \
     open-iscsi \
     openssl \
     parted \
