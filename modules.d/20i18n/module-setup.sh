@@ -321,14 +321,19 @@ install() {
         return 0
     }
 
+    # check that the given directory contains all kbd data subdirectories
+    is_kbddir() {
+        local dir
+
+        for dir in "${KBDSUBDIRS[@]}"; do
+            [[ -d "${dracutsysrootdir-}$1/${dir}" ]] || return 1
+        done
+        return 0
+    }
+
     checks() {
         for kbddir in ${kbddir} /usr/lib/kbd /lib/kbd /usr/share /usr/share/kbd; do
-            if [[ -d "${dracutsysrootdir-}${kbddir}" ]]; then
-                for dir in "${KBDSUBDIRS[@]}"; do
-                    [[ -d "${dracutsysrootdir-}${kbddir}/${dir}" ]] && continue
-                    false
-                done && break
-            fi
+            is_kbddir "${kbddir}" && break
             kbddir=''
         done
 
