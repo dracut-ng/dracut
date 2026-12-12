@@ -121,7 +121,8 @@ test_setup() {
         -quiet \
         -new -x509 \
         -keyout "$TESTDIR/$SSL_CERT" \
-        -subj "/CN=10.0.2.2/" \
+        -subj "/CN=Dracut Test Webserver/" \
+        -addext "subjectAltName=IP:10.0.2.2" \
         -out "$TESTDIR/$SSL_CERT" \
         -days 365 \
         -nodes
