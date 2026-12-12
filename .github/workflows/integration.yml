@@ -288,6 +288,7 @@ jobs:
                     - arch:latest
                     - debian:latest
                     - fedora:latest
+                    - opensuse:latest
                     - ubuntu:rolling
                 test:
                     - '73'
