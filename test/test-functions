@@ -82,6 +82,23 @@ quote_args() {
     echo "${args[*]}"
 }
 
+# Install poweroff into $initdir. Some distributions ship poweroff in a
+# separate package (e.g. systemd-sysvcompat on Arch Linux). The test scripts
+# only call "poweroff -f", which systemctl handles without contacting PID 1,
+# so fall back to a poweroff symlink to systemctl.
+inst_poweroff() {
+    local _systemctl
+    if find_binary poweroff > /dev/null; then
+        inst_multiple poweroff
+    elif _systemctl=$(find_binary systemctl); then
+        inst_multiple systemctl
+        ln -sfn "$_systemctl" "$initdir/usr/sbin/poweroff"
+    else
+        echo "Could not find poweroff or systemctl to provide it" >&2
+        return 1
+    fi
+}
+
 # Create the base for a trivial root file system
 build_rootfs_base() {
     local rootdir="$1"
@@ -107,6 +124,9 @@ build_rootfs_base() {
     # variables for inst* functions
     export DRACUT_NO_XATTR=1
     initdir="$rootdir"
+
+    # test-init.sh and the server-init.sh scripts power off the VM
+    inst_poweroff
 }
 
 # Expects dracut-functions.sh being sourced and configured
@@ -160,7 +180,6 @@ build_client_rootfs() {
         ln -sfn ../lib/systemd/systemd "${rootdir}/sbin/init"
     else
         inst_script "$PKGLIBDIR/modules.d/70test-root/test-init.sh" /sbin/init
-        inst poweroff
     fi
 
     if [[ -n $assertion_file ]]; then

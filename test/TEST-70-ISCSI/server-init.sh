@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 
-# required binaries: dnsmasq ip mount pidof poweroff sleep tgtadm tgtd
+# required binaries: dnsmasq ip mount pidof sleep tgtadm tgtd
 
 export PATH=/usr/sbin:/usr/bin:/sbin:/bin
 

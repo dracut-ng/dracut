@@ -16,9 +16,16 @@ test_dracut_cpio() {
     shift
     # --enhanced-cpio tells dracut to use dracut-cpio instead of GNU cpio
     local dracut_cpio_params=("--enhanced-cpio" "$@")
+    local -a install_poweroff=()
     echo "SUBTEST: ${dracut_cpio_params[*]}"
 
     mkdir -p "$tdir"
+
+    # poweroff is shipped in a separate package on some distributions (e.g.
+    # systemd-sysvcompat on Arch Linux). The shutdown module provides it then.
+    if command -v poweroff > /dev/null; then
+        install_poweroff=(--install poweroff)
+    fi
 
     cat > "$tdir/init.sh" << EOF
 echo "Image with ${dracut_cpio_params[*]} booted successfully"
@@ -30,7 +37,7 @@ EOF
         --add-confdir "test" \
         "${dracut_cpio_params[@]}" \
         --include "$tdir/init.sh" /usr/lib/dracut/hooks/emergency/00-init.sh \
-        --install "poweroff" \
+        "${install_poweroff[@]}" \
         --install "$TESTDIR/items/cmdline\\ file"
 
     check_install_items

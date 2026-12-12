@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 
-# required binaries: dnsmasq ip ln mkdir mount mountpoint pidof poweroff sleep
+# required binaries: dnsmasq ip ln mkdir mount mountpoint pidof sleep
 
 export PATH=/usr/sbin:/usr/bin:/sbin:/bin
 
