@@ -1,8 +1,13 @@
 [Unit]
-Description=Populate /run/initramfs/resolv.conf from systemd-networkd state
+Description=Populate /run/initramfs/resolv.conf from systemd-networkd
 DefaultDependencies=no
-Before=nss-lookup.target
+After=systemd-networkd-wait-online.service
+Before=nss-lookup.target dracut-initqueue.service
+ConditionPathExists=/run/networkd/initrd/neednet
 
 [Service]
 Type=oneshot
 ExecStart=/usr/lib/dracut/networkd-resolv.sh
+
+[Install]
+WantedBy=initrd.target
