@@ -586,6 +586,11 @@ will not be able to boot. Equivalent to "--compress=zstd -15 -q -T0".
     The default value can also be set via the _INITRD_COMPRESS_ environment
     variable.
 
+**--compress-level** _<level>_::
+    Compression level passed to the compression program. This overrides all
+    of the _compress_level_<compressor>_ settings in *dracut.conf*(5). It has no
+    effect when **--compress** is given a quoted string with arguments.
+
 **--squash-compressor** _<compressor>_::
     Compress the squashfs image using the passed compressor and compressor
     specific options for mksquashfs. You can refer to mksquashfs manual for
