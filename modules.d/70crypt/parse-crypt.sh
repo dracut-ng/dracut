@@ -36,6 +36,19 @@ else
     LUKS=$(getargs rd.luks.uuid)
     tout=$(getarg rd.luks.key.tout)
 
+    # rd.luks.name=<uuid>=<name> implies rd.luks.uuid=<uuid>, like it does for
+    # systemd-cryptsetup-generator, which handles it itself in the systemd case.
+    if [ -z "${DRACUT_SYSTEMD-}" ]; then
+        for _o in $(getargs rd.luks.name); do
+            _o="${_o%%=*}"
+            _o="${_o##luks-}"
+            [ -n "$_o" ] || continue
+            strstr " $LUKS " " $_o " || strstr " $LUKS " " luks-$_o " \
+                || LUKS="${LUKS:+$LUKS }$_o"
+        done
+        unset _o
+    fi
+
     if [ -n "$PARTUUID" ]; then
         for uuid in $PARTUUID; do
 
