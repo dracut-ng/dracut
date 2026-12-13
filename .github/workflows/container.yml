@@ -109,6 +109,6 @@ jobs:
             - name: Create and Push Multi-Arch Manifest
               if: github.event_name == 'push' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
               run: |
-                  tag="ghcr.io/${{env.repository_owner}}/${{ matrix.config.tag }}"
+                  tag='ghcr.io/${{env.repository_owner}}/${{ matrix.config.tag }}'
                   images="$(printf "${tag}-%s " ${{ join(matrix.config.platforms, ' ') }})"
                   docker buildx imagetools create -t ${tag} ${images}

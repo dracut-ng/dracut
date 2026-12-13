@@ -44,7 +44,7 @@ jobs:
             image: ghcr.io/dracut-ng/${{ matrix.container }}
             options: '--device=/dev/kvm --privileged'
         steps:
-            - name: "Checkout Repository"
+            - name: 'Checkout Repository'
               uses: actions/checkout@v7
-            - name: "TEST-${{ matrix.test }}"
-              run: ./test/test-container.sh "TEST-${{ matrix.test }}" ${{ matrix.test }}
+            - name: 'TEST-${{ matrix.test }}'
+              run: ./test/test-container.sh 'TEST-${{ matrix.test }}' ${{ matrix.test }}

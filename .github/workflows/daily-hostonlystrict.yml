@@ -35,31 +35,31 @@ jobs:
                 container:
                     - ubuntu:rolling
                 test:
-                    - "10"
-                    - "11"
-                    - "13"
-                    - "14"
-                    - "20"
-                    - "21"
-                    - "22"
-                    - "30"
-                    - "40"
-                    - "41"
-                    - "42"
-                    - "50"
-                    - "80"
-                    - "82"
+                    - '10'
+                    - '11'
+                    - '13'
+                    - '14'
+                    - '20'
+                    - '21'
+                    - '22'
+                    - '30'
+                    - '40'
+                    - '41'
+                    - '42'
+                    - '50'
+                    - '80'
+                    - '82'
                 exclude:
                     # https://github.com/dracut-ng/dracut/issues/2061
-                    -  test: "82"
+                    -  test: '82'
 
         container:
             image: ghcr.io/dracut-ng/${{ matrix.container }}
             options: '--device=/dev/kvm --privileged'
         steps:
-            - name: "Checkout Repository"
+            - name: 'Checkout Repository'
               uses: actions/checkout@v7
-            - name: "${{ matrix.container }} TEST-${{ matrix.test }}"
+            - name: '${{ matrix.container }} TEST-${{ matrix.test }}'
               run: >
-                TEST_DRACUT_ARGS="--hostonly-mode strict"
-                ./test/test-container.sh "TEST-${{ matrix.test }}" ${{ matrix.test }}
+                TEST_DRACUT_ARGS='--hostonly-mode strict'
+                ./test/test-container.sh 'TEST-${{ matrix.test }}' ${{ matrix.test }}

@@ -41,15 +41,15 @@ jobs:
                     - ubuntu:rolling
                     - void:latest
                 test:
-                    - "10"
+                    - '10'
         container:
             image: ghcr.io/dracut-ng/${{ matrix.container }}
             options: '--device=/dev/kvm'
         steps:
-            - name: "Checkout Repository"
+            - name: 'Checkout Repository'
               uses: actions/checkout@v7
-            - name: "${{ matrix.container }} TEST-${{ matrix.test }}"
-              run: ./test/test-container.sh "TEST-${{ matrix.test }}" ${{ matrix.test }}
+            - name: '${{ matrix.container }} TEST-${{ matrix.test }}'
+              run: ./test/test-container.sh 'TEST-${{ matrix.test }}' ${{ matrix.test }}
 
     # syncheck
     syncheck:
@@ -59,7 +59,7 @@ jobs:
         container:
             image: ubuntu:rolling
         steps:
-            - name: "Checkout Repository"
+            - name: 'Checkout Repository'
               uses: actions/checkout@v7
             - name: Install dependencies
               run: apt-get update && apt-get -y install make shellcheck shfmt
@@ -85,33 +85,33 @@ jobs:
                     - ubuntu:rolling
                     - void:latest
                 test:
-                    - "11"
-                    - "12"
-                    - "13"
-                    - "14"
-                    - "15"
-                    - "20"
-                    - "21"
-                    - "22"
-                    - "30"
-                    - "50"
-                    - "80"
-                    - "83"
+                    - '11'
+                    - '12'
+                    - '13'
+                    - '14'
+                    - '15'
+                    - '20'
+                    - '21'
+                    - '22'
+                    - '30'
+                    - '50'
+                    - '80'
+                    - '83'
                 exclude:
                     # https://github.com/void-linux/void-packages/issues/62317
                     - container: void:latest
-                      test: "15"
+                      test: '15'
                     # cpio is not installed on Debian/Ubuntu
                     - container: ubuntu:rolling
-                      test: "83"
+                      test: '83'
         container:
             image: ghcr.io/dracut-ng/${{ matrix.container }}
             options: '--device=/dev/kvm'
         steps:
-            - name: "Checkout Repository"
+            - name: 'Checkout Repository'
               uses: actions/checkout@v7
-            - name: "${{ matrix.container }} TEST-${{ matrix.test }}"
-              run: ./test/test-container.sh "TEST-${{ matrix.test }}" ${{ matrix.test }}
+            - name: '${{ matrix.container }} TEST-${{ matrix.test }}'
+              run: ./test/test-container.sh 'TEST-${{ matrix.test }}' ${{ matrix.test }}
 
     extended-systemd:
         needs: basic
@@ -132,21 +132,21 @@ jobs:
                     - opensuse:latest
                     - ubuntu:rolling
                 test:
-                    - "40"
-                    - "41"
-                    - "42"
-                    - "43"
-                    - "44"
-                    - "45"
-                    - "46"
+                    - '40'
+                    - '41'
+                    - '42'
+                    - '43'
+                    - '44'
+                    - '45'
+                    - '46'
         container:
             image: ghcr.io/dracut-ng/${{ matrix.container }}
             options: '--device=/dev/kvm --privileged'
         steps:
-            - name: "Checkout Repository"
+            - name: 'Checkout Repository'
               uses: actions/checkout@v7
-            - name: "${{ matrix.container }} TEST-${{ matrix.test }}"
-              run: ./test/test-container.sh "TEST-${{ matrix.test }}" ${{ matrix.test }}
+            - name: '${{ matrix.container }} TEST-${{ matrix.test }}'
+              run: ./test/test-container.sh 'TEST-${{ matrix.test }}' ${{ matrix.test }}
 
     dracut-cpio:
         needs: basic
@@ -164,15 +164,15 @@ jobs:
                 container:
                     - opensuse:latest
                 test:
-                    - "82"
+                    - '82'
         container:
             image: ghcr.io/dracut-ng/${{ matrix.container }}
             options: '--device=/dev/kvm'
         steps:
-            - name: "Checkout Repository"
+            - name: 'Checkout Repository'
               uses: actions/checkout@v7
-            - name: "${{ matrix.container }} TEST-${{ matrix.test }}"
-              run: ./test/test-container.sh "TEST-${{ matrix.test }}" ${{ matrix.test }}
+            - name: '${{ matrix.container }} TEST-${{ matrix.test }}'
+              run: ./test/test-container.sh 'TEST-${{ matrix.test }}' ${{ matrix.test }}
     network:
         needs: basic
         # all nfs based on default networking
@@ -193,23 +193,23 @@ jobs:
                     - opensuse:latest
                     - ubuntu:rolling
                 test:
-                    - "31"
-                    - "60"
-                    - "61"
+                    - '31'
+                    - '60'
+                    - '61'
                 exclude:
                     # https://github.com/dracut-ng/dracut/issues/2541
                     - container: ubuntu:rolling
-                      test: "61"
+                      test: '61'
         container:
             image: ghcr.io/dracut-ng/${{ matrix.container }}
             options: '--device=/dev/kvm'
         steps:
-            - name: "Checkout Repository"
+            - name: 'Checkout Repository'
               uses: actions/checkout@v7
-            - name: "${{ matrix.container }} TEST-${{ matrix.test }}"
+            - name: '${{ matrix.container }} TEST-${{ matrix.test }}'
               run: >
                 USE_NETWORK=${{ matrix.network }}
-                ./test/test-container.sh "TEST-${{ matrix.test }}" ${{ matrix.test }}
+                ./test/test-container.sh 'TEST-${{ matrix.test }}' ${{ matrix.test }}
     network-iscsi:
         needs: basic
         name: ${{ matrix.test }} on ${{ matrix.container }}
@@ -229,18 +229,18 @@ jobs:
                     - debian:latest
                     - ubuntu:rolling
                 test:
-                    - "70"
-                    - "71"
+                    - '70'
+                    - '71'
         container:
             image: ghcr.io/dracut-ng/${{ matrix.container }}
             options: '--device=/dev/kvm'
         steps:
-            - name: "Checkout Repository"
+            - name: 'Checkout Repository'
               uses: actions/checkout@v7
-            - name: "${{ matrix.container }} TEST-${{ matrix.test }}"
+            - name: '${{ matrix.container }} TEST-${{ matrix.test }}'
               run: >
                 USE_NETWORK=${{ matrix.network }}
-                ./test/test-container.sh "TEST-${{ matrix.test }}" ${{ matrix.test }}
+                ./test/test-container.sh 'TEST-${{ matrix.test }}' ${{ matrix.test }}
     network-nbd:
         needs: basic
         name: ${{ matrix.test }} on ${{ matrix.container }}
@@ -258,17 +258,17 @@ jobs:
                     - debian:latest
                     - opensuse:latest
                 test:
-                    - "72"
+                    - '72'
         container:
             image: ghcr.io/dracut-ng/${{ matrix.container }}
             options: '--device=/dev/kvm'
         steps:
-            - name: "Checkout Repository"
+            - name: 'Checkout Repository'
               uses: actions/checkout@v7
-            - name: "${{ matrix.container }} TEST-${{ matrix.test }}"
+            - name: '${{ matrix.container }} TEST-${{ matrix.test }}'
               run: >
                 USE_NETWORK=${{ matrix.network }}
-                ./test/test-container.sh "TEST-${{ matrix.test }}" ${{ matrix.test }}
+                ./test/test-container.sh 'TEST-${{ matrix.test }}' ${{ matrix.test }}
     network-nvmf:
         needs: basic
         name: ${{ matrix.test }} on ${{ matrix.container }}
@@ -288,15 +288,15 @@ jobs:
                     - fedora:latest
                     - ubuntu:rolling
                 test:
-                    - "73"
+                    - '73'
         container:
             image: ghcr.io/dracut-ng/${{ matrix.container }}
             options: '--device=/dev/kvm'
         steps:
-            - name: "Checkout Repository"
+            - name: 'Checkout Repository'
               uses: actions/checkout@v7
-            - name: "${{ matrix.container }} TEST-${{ matrix.test }}"
-              run: ./test/test-container.sh "TEST-${{ matrix.test }}" ${{ matrix.test }}
+            - name: '${{ matrix.container }} TEST-${{ matrix.test }}'
+              run: ./test/test-container.sh 'TEST-${{ matrix.test }}' ${{ matrix.test }}
     arm64:
         needs: basic
         name: ${{ matrix.test }} on ${{ matrix.container }} on arm64
@@ -317,12 +317,12 @@ jobs:
                     - ubuntu:rolling
                     - void:latest
                 test:
-                    - "10"
+                    - '10'
         container:
             image: ghcr.io/dracut-ng/${{ matrix.container }}
             options: '--device=/dev/kvm --privileged'
         steps:
-            - name: "Checkout Repository"
+            - name: 'Checkout Repository'
               uses: actions/checkout@v7
-            - name: "${{ matrix.container }} TEST-${{ matrix.test }}"
-              run: ./test/test-container.sh "TEST-${{ matrix.test }}" ${{ matrix.test }}
+            - name: '${{ matrix.container }} TEST-${{ matrix.test }}'
+              run: ./test/test-container.sh 'TEST-${{ matrix.test }}' ${{ matrix.test }}

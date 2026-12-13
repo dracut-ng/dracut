@@ -2,7 +2,7 @@
 # vi: ts=2 sw=2 et:
 # SPDX-License-Identifier: LGPL-2.1-or-later
 #
-name: "CodeQL"
+name: 'CodeQL'
 
 on:  # yamllint disable-line rule:truthy
     push:
