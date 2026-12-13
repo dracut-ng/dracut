@@ -13,8 +13,9 @@ test_check() {
 }
 
 client_run() {
-    local test_name="$1"
-    shift
+    local initrd="$1"
+    local test_name="$2"
+    shift 2
     local client_opts="$*"
 
     client_test_start "$test_name"
@@ -27,7 +28,7 @@ client_run() {
     "$testdir"/run-qemu \
         "${disk_args[@]}" \
         -append "root=LABEL=dracut $TEST_KERNEL_CMDLINE $client_opts" \
-        -initrd "$TESTDIR"/initramfs.testing
+        -initrd "$TESTDIR/$initrd"
 
     if ! test_marker_check; then
         client_test_end "FAILED"
@@ -38,10 +39,16 @@ client_run() {
 }
 
 test_run() {
-    client_run "writable subvolume" "rootflags=subvol=@ rd.overlay.snapshot test.expect=none"
-    client_run "read-only snapshot" "rootflags=subvol=@snapshot rd.overlay.snapshot test.expect=overlay"
-    client_run "read-only snapshot without opt-in" "rootflags=subvol=@snapshot test.expect=none"
-    client_run "read-only snapshot, rd.overlay=0" "rootflags=subvol=@snapshot rd.overlay.snapshot rd.overlay=0 test.expect=none"
+    local initrd=initramfs.testing
+    client_run $initrd "writable subvolume" "rootflags=subvol=@ rd.overlay.snapshot test.expect=none"
+    client_run $initrd "read-only snapshot" "rootflags=subvol=@snapshot rd.overlay.snapshot test.expect=overlay"
+    client_run $initrd "read-only snapshot without opt-in" "rootflags=subvol=@snapshot test.expect=none"
+    client_run $initrd "read-only snapshot, rd.overlay=0" "rootflags=subvol=@snapshot rd.overlay.snapshot rd.overlay=0 test.expect=none"
+
+    # rd.overlay.snapshot embedded in the initramfs (kernel_cmdline in dracut.conf)
+    initrd=initramfs.snapshot
+    client_run $initrd "read-only snapshot, opt-in in initramfs" "rootflags=subvol=@snapshot test.expect=overlay"
+    client_run $initrd "read-only snapshot, opt-in in initramfs, rd.overlay.snapshot=0" "rootflags=subvol=@snapshot rd.overlay.snapshot=0 test.expect=none"
 }
 
 make_test_rootfs() {
@@ -77,6 +84,8 @@ make_test_rootfs() {
 
 test_setup() {
     make_test_rootfs
+    test_dracut --add "btrfs overlayfs" --kernel-cmdline "rd.overlay.snapshot"
+    mv "$TESTDIR"/initramfs.testing "$TESTDIR"/initramfs.snapshot
     test_dracut --add "btrfs overlayfs"
 }
 
