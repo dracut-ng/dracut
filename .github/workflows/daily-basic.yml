@@ -104,6 +104,7 @@ jobs:
                     - "80"
                     - "82"
                     - "83"
+                    - "84"
                 exclude:
                     # cpio is not installed on Debian/Ubuntu
                     - container: debian:sid
@@ -158,6 +159,7 @@ jobs:
                     - "80"
                     - "82"
                     - "83"
+                    - "84"
                 exclude:
                     # btrfs kernel module is not available on CentOS Stream 10
                     - container: centos:latest
@@ -202,6 +204,7 @@ jobs:
                     - "80"
                     - "82"
                     - "83"
+                    - "84"
         container:
             image: ghcr.io/dracut-ng/${{ matrix.container }}
             options: '--device=/dev/kvm --privileged'
