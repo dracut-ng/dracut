@@ -20,6 +20,11 @@ _*.conf_ files are read from `/run/initramfs/dracut.conf.d`,
 `/usr/lib/dracut/dracut.conf.d` and `/etc/dracut.conf.d`.
 Files with the same name in `/etc/dracut.conf.d` will replace
 files in `/usr/lib/dracut/dracut.conf.d`.
+Additional configuration directories can be read with the `--add-confdir`
+option of man:dracut[8], e.g. the _generic_ and _no-network_ subdirectories of
+`/usr/lib/dracut/dracut.conf.d` that are shipped with dracut. Subdirectories of
+`/etc/dracut.conf.d` and `/usr/lib/dracut/dracut.conf.d` are only read when
+requested with that option.
 
 The files are then read in alphanumerical order and will override parameters
 set in _/etc/dracut.conf_. Each line specifies an attribute and a value. A '#'

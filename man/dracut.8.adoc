@@ -356,7 +356,17 @@ Default:
 
 **--add-confdir** _<configuration directory>_::
     Add an extra configuration directory to use *.conf files from. If the
-    directory is not existed, will look for subdirectory under confdir.
+    directory does not exist, look for a subdirectory with that name under
+    the configuration directory and then under _/usr/lib/dracut/dracut.conf.d_.
+    This option can be specified multiple times to combine several
+    configuration directories. For example, to create a generic image without
+    network support from the configuration directories shipped with dracut:
++
+----
+# dracut --add-confdir generic --add-confdir no-network initramfs-generic.img
+----
++
+See section "Combining Configuration Directories" for details.
 +
 Default:
     _empty_
