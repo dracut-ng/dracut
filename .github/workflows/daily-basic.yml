@@ -45,31 +45,31 @@ jobs:
                     - ubuntu:rolling
                     - void:latest
                 test:
-                    - "10"
-                    - "11"
-                    - "13"
-                    - "14"
-                    - "15"
-                    - "20"
-                    - "21"
-                    - "22"
-                    - "30"
-                    - "50"
+                    - '10'
+                    - '11'
+                    - '13'
+                    - '14'
+                    - '15'
+                    - '20'
+                    - '21'
+                    - '22'
+                    - '30'
+                    - '50'
                 exclude:
                     # fedora:dtbloader-latest is only available on arm
                     - container: fedora:dtbloader-latest
                       architecture: {runner: 'ubuntu-24.04', tag: 'amd'}
                     # https://github.com/void-linux/void-packages/issues/62317
                     - container: void:latest
-                      test: "15"
+                      test: '15'
         container:
             image: ghcr.io/dracut-ng/${{ matrix.container }}
             options: '--device=/dev/kvm --privileged'
         steps:
-            - name: "Checkout Repository"
+            - name: 'Checkout Repository'
               uses: actions/checkout@v7
-            - name: "${{ matrix.container }} TEST-${{ matrix.test }}"
-              run: ./test/test-container.sh "TEST-${{ matrix.test }}" ${{ matrix.test }}
+            - name: '${{ matrix.container }} TEST-${{ matrix.test }}'
+              run: ./test/test-container.sh 'TEST-${{ matrix.test }}' ${{ matrix.test }}
     # basic-unit is split from basic because the job matrix has a limit of 256 jobs
     basic-unit:
         name: ${{ matrix.test }} on ${{ matrix.container }} on ${{ matrix.architecture.tag }}
@@ -101,27 +101,27 @@ jobs:
                     - ubuntu:rolling
                     - void:latest
                 test:
-                    - "80"
-                    - "82"
-                    - "83"
+                    - '80'
+                    - '82'
+                    - '83'
                 exclude:
                     # cpio is not installed on Debian/Ubuntu
                     - container: debian:sid
-                      test: "83"
+                      test: '83'
                     # cpio is not installed on Debian/Ubuntu
                     - container: ubuntu:devel
-                      test: "83"
+                      test: '83'
                     # cpio is not installed on Debian/Ubuntu
                     - container: ubuntu:rolling
-                      test: "83"
+                      test: '83'
         container:
             image: ghcr.io/dracut-ng/${{ matrix.container }}
             options: '--device=/dev/kvm --privileged'
         steps:
-            - name: "Checkout Repository"
+            - name: 'Checkout Repository'
               uses: actions/checkout@v7
-            - name: "${{ matrix.container }} TEST-${{ matrix.test }}"
-              run: ./test/test-container.sh "TEST-${{ matrix.test }}" ${{ matrix.test }}
+            - name: '${{ matrix.container }} TEST-${{ matrix.test }}'
+              run: ./test/test-container.sh 'TEST-${{ matrix.test }}' ${{ matrix.test }}
     extended:
         name: ${{ matrix.test }} on ${{ matrix.container }} on ${{ matrix.architecture.tag }}
         runs-on: ${{ matrix.architecture.runner }}
@@ -145,31 +145,31 @@ jobs:
                     - centos:latest
                     - gentoo:amd64-openrc
                 test:
-                    - "10"
-                    - "11"
-                    - "13"
-                    - "14"
-                    - "15"
-                    - "20"
-                    - "21"
-                    - "22"
-                    - "30"
-                    - "50"
-                    - "80"
-                    - "82"
-                    - "83"
+                    - '10'
+                    - '11'
+                    - '13'
+                    - '14'
+                    - '15'
+                    - '20'
+                    - '21'
+                    - '22'
+                    - '30'
+                    - '50'
+                    - '80'
+                    - '82'
+                    - '83'
                 exclude:
                     # btrfs kernel module is not available on CentOS Stream 10
                     - container: centos:latest
-                      test: "11"
+                      test: '11'
         container:
             image: ghcr.io/dracut-ng/${{ matrix.container }}
             options: '--device=/dev/kvm --privileged'
         steps:
-            - name: "Checkout Repository"
+            - name: 'Checkout Repository'
               uses: actions/checkout@v7
-            - name: "${{ matrix.container }} TEST-${{ matrix.test }}"
-              run: ./test/test-container.sh "TEST-${{ matrix.test }}" ${{ matrix.test }}
+            - name: '${{ matrix.container }} TEST-${{ matrix.test }}'
+              run: ./test/test-container.sh 'TEST-${{ matrix.test }}' ${{ matrix.test }}
     arm64-openrc:
         name: ${{ matrix.test }} on ${{ matrix.container }} on ${{ matrix.architecture.tag }}
         runs-on: ${{ matrix.architecture.runner }}
@@ -189,24 +189,24 @@ jobs:
                 container:
                     - gentoo:arm64-openrc
                 test:
-                    - "10"
-                    - "11"
-                    - "13"
-                    - "14"
-                    - "15"
-                    - "20"
-                    - "21"
-                    - "22"
-                    - "30"
-                    - "50"
-                    - "80"
-                    - "82"
-                    - "83"
+                    - '10'
+                    - '11'
+                    - '13'
+                    - '14'
+                    - '15'
+                    - '20'
+                    - '21'
+                    - '22'
+                    - '30'
+                    - '50'
+                    - '80'
+                    - '82'
+                    - '83'
         container:
             image: ghcr.io/dracut-ng/${{ matrix.container }}
             options: '--device=/dev/kvm --privileged'
         steps:
-            - name: "Checkout Repository"
+            - name: 'Checkout Repository'
               uses: actions/checkout@v7
-            - name: "${{ matrix.container }} TEST-${{ matrix.test }}"
-              run: ./test/test-container.sh "TEST-${{ matrix.test }}" ${{ matrix.test }}
+            - name: '${{ matrix.container }} TEST-${{ matrix.test }}'
+              run: ./test/test-container.sh 'TEST-${{ matrix.test }}' ${{ matrix.test }}

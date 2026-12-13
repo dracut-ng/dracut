@@ -1,5 +1,5 @@
 ---
-name: "Labeler"
+name: 'Labeler'
 
 # runs on pull_request_target instead of pull_request
 # see https://github.com/actions/labeler?tab=readme-ov-file#permissions
@@ -21,4 +21,4 @@ jobs:
         steps:
             - uses: actions/labeler@v6
               with:
-                  repo-token: "${{ secrets.GITHUB_TOKEN }}"
+                  repo-token: '${{ secrets.GITHUB_TOKEN }}'

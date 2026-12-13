@@ -64,7 +64,7 @@ jobs:
     update-labeler-config:
         runs-on: ubuntu-latest
         steps:
-            - name: "Checkout Repository"
+            - name: 'Checkout Repository'
               uses: actions/checkout@v7
-            - name: "Check for needed updates for .github/labeler.yml"
+            - name: 'Check for needed updates for .github/labeler.yml'
               run: ./.github/update_labeler.py --check
