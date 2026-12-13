@@ -50,7 +50,7 @@ EOF
 
     timeout=120
     while [[ -f $tdir/vm.pid ]] \
-        && ps -p "$(head -n1 "$tdir/vm.pid")" > /dev/null; do
+        && kill -0 "$(head -n1 "$tdir/vm.pid")" 2> /dev/null; do
         echo "$timeout - awaiting VM shutdown"
         sleep 1
         [[ $((timeout--)) -gt 0 ]]
