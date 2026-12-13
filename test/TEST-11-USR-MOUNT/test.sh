@@ -41,12 +41,12 @@ test_run() {
     client_run "readonly root and writeable /usr" "ro"
     client_run "writeable root and /usr" "rw"
     client_run "readonly root and /usr" "ro rd.fstab=0"
-    client_run "readonly root snapshot" "rd.fstab=0 subvol=snapshot-root"
+    client_run "readonly root snapshot" "rootflags=subvol=snapshot-root test.expect=snapshot"
 }
 
 make_test_rootfs() {
     # Create what will eventually be our root filesystem onto an overlay
-    build_client_rootfs "$TESTDIR/overlay/source"
+    build_client_rootfs "$TESTDIR/overlay/source" ./assertion.sh
     echo "/dev/disk/by-id/scsi-0QEMU_QEMU_HARDDISK_root /usr btrfs subvol=usr,rw 0 2" \
         >> "$TESTDIR/overlay/source/etc/fstab"
 
