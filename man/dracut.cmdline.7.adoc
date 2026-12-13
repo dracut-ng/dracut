@@ -1187,6 +1187,22 @@ rd.overlay=UUID=12345678-1234-1234-1234-123456789abc
 rd.overlay=/dev/sdb1
 ----
 
+**rd.overlay.snapshot=**1::
+Use a tmpfs overlay (as with **rd.overlay**) only if the root filesystem is a
+read-only snapshot, and boot it normally otherwise.  This allows booting
+read-only snapshots, e.g. from boot menu entries created by grub-btrfs or
+snapper, with a writable root filesystem, while keeping the same kernel command
+line for all boot entries.  All changes are lost on reboot.  Currently only
+read-only btrfs subvolumes are detected, which requires the dracut 'btrfs'
+module.  An explicit **rd.overlay** option takes precedence, e.g.
+**rd.overlay=0** disables the overlay.
++
+[listing]
+.Example
+--
+rootflags=subvol=@snapshots/42/snapshot rd.overlay.snapshot
+--
+
 **rd.overlay.crypt=**__<device>__[**,**__<option>__]...::
 Requires the dracut 'overlayfs-crypt' module.
 +
