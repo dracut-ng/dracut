@@ -1197,10 +1197,22 @@ read-only btrfs subvolumes are detected, which requires the dracut 'btrfs'
 module.  An explicit **rd.overlay** option takes precedence, e.g.
 **rd.overlay=0** disables the overlay.
 +
+Distributions that do not control the kernel command line of snapshot boot
+entries can embed the option in the initramfs instead, see *kernel_cmdline* in
+*dracut.conf*(5).  It can still be disabled with **rd.overlay.snapshot=0** or
+**rd.overlay=0** on the kernel command line.
++
 [listing]
 .Example
 --
 rootflags=subvol=@snapshots/42/snapshot rd.overlay.snapshot
+--
++
+[listing]
+.Example dracut.conf.d snippet
+--
+add_dracutmodules+=" overlayfs "
+kernel_cmdline+=" rd.overlay.snapshot "
 --
 
 **rd.overlay.crypt=**__<device>__[**,**__<option>__]...::
