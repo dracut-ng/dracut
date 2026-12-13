@@ -129,6 +129,17 @@ build_rootfs_base() {
     inst_poweroff
 }
 
+# halt/poweroff/reboot are usually symlinks to systemctl, but some distributions
+# ship them in a separate package. molly-guard diverts those symlinks.
+install_systemctl_symlinks() {
+    local rootdir="$1"
+    local binary systemctl
+    systemctl=$(find_binary systemctl) || return 0
+    for binary in halt poweroff reboot; do
+        ln -sfn "$systemctl" "${rootdir}/usr/sbin/$binary"
+    done
+}
+
 # Expects dracut-functions.sh being sourced and configured
 install_minimal_systemd() {
     local systemdutildir=/usr/lib/systemd
@@ -171,6 +182,7 @@ build_client_rootfs() {
     local systemdutildir=/usr/lib/systemd
     if [[ -x "$systemdutildir/systemd" ]]; then
         install_minimal_systemd
+        install_systemctl_symlinks "$rootdir"
         inst_script "$PKGLIBDIR/modules.d/70test-root/test-init.sh" "/sbin/test-init"
         inst_simple "$PKGLIBDIR/modules.d/70test-root/testsuite.service" "$systemdutildir/system/testsuite.service"
         inst_simple "$PKGLIBDIR/modules.d/70test-root/testsuite.target" "$systemdutildir/system/testsuite.target"

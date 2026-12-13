@@ -24,6 +24,17 @@ installkernel() {
     hostonly=$(optional_hostonly) instmods -s efivarfs overlay
 }
 
+# halt/poweroff/reboot are usually symlinks to systemctl, but some distributions
+# ship them in a separate package. molly-guard diverts those symlinks.
+install_systemctl_symlinks() {
+    local binary systemctl
+    systemctl=$(find_binary systemctl) || return 0
+    for binary in halt poweroff reboot; do
+        ! [[ -e "${initdir}/sbin/$binary" ]] || continue
+        ln_r "$systemctl" "/sbin/$binary"
+    done
+}
+
 # called by dracut
 install() {
 
@@ -98,9 +109,10 @@ install() {
         systemctl varlinkctl \
         echo swapoff \
         chmod \
-        mount umount reboot poweroff \
+        mount umount \
         systemd-run systemd-escape \
         systemd-cgls
+    install_systemctl_symlinks
 
     if [[ $hostonly ]]; then
         inst_multiple -H -o \
