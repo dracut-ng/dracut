@@ -216,6 +216,18 @@ build_server_rootfs() {
     build_rootfs_base "$rootdir"
 
     binaries=$(sed -n "s/^# required binaries: \(.*\)/\1/p" "$server_init")
+
+    # poweroff is shipped in a separate package on some distributions (e.g.
+    # systemd-sysvcompat on Arch Linux). test-init.sh only calls "poweroff -f",
+    # which systemctl handles without contacting PID 1.
+    if [[ " $binaries " == *" poweroff "* ]] && ! find_binary poweroff > /dev/null; then
+        local systemctl
+        if systemctl=$(find_binary systemctl); then
+            binaries="${binaries//poweroff/} systemctl"
+            ln -sfn "$systemctl" "$rootdir/usr/sbin/poweroff"
+        fi
+    fi
+
     # shellcheck disable=SC2086
     inst_multiple $binaries
     inst_script "$server_init" /sbin/init
