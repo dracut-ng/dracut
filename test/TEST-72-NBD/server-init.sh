@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 
-# required binaries: dnsmasq grep ip mount nbd-server pidof sleep
+# required binaries: dnsmasq grep ip mount nbd-server pidof poweroff sleep
 
 export PATH=/usr/sbin:/usr/bin:/sbin:/bin
 
