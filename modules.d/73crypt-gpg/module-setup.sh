@@ -7,7 +7,7 @@ check() {
 
     if sc_requested; then
         if ! sc_supported; then
-            dwarning "crypt-gpg: GnuPG >= 2.1 with scdaemon and libusb required for ccid smartcard support"
+            dwarning "crypt-gpg: scdaemon and libusb required for ccid smartcard support"
             return 1
         fi
         return 0
@@ -42,13 +42,9 @@ sc_public_key() {
     find /etc/dracut.conf.d -maxdepth 1 -type f -iname 'crypt-public-key*.gpg' -print0
 }
 
-# CCID Smartcard support requires GnuPG >= 2.1 with scdaemon and libusb
+# CCID Smartcard support requires scdaemon and libusb
 sc_supported() {
-    local gpgMajor
-    local gpgMinor
     local scdaemon
-    gpgMajor="$(gpg --version | sed -n 1p | sed -n -r -e 's|.* ([0-9]*).*|\1|p')"
-    gpgMinor="$(gpg --version | sed -n 1p | sed -n -r -e 's|.* [0-9]*\.([0-9]*).*|\1|p')"
 
     if [[ -x "${dracutsysrootdir-}"/usr/libexec/scdaemon ]]; then
         scdaemon=/usr/libexec/scdaemon
@@ -58,8 +54,7 @@ sc_supported() {
         return 1
     fi
 
-    if [[ ${gpgMajor} -gt 2 || ${gpgMajor} -eq 2 && ${gpgMinor} -ge 1 ]] \
-        && require_binaries gpg-agent \
+    if require_binaries gpg-agent \
         && require_binaries gpg-connect-agent \
         && [[ $($DRACUT_INSTALL ${dracutsysrootdir:+-r "$dracutsysrootdir"} --dry-run -R "${scdaemon}") == *libusb* ]]; then
         return 0
