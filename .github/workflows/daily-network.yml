@@ -33,6 +33,7 @@ jobs:
                       tag: arm
                       timeout: 60
                 container:
+                    - alpine:edge
                     - arch:latest
                     - debian:latest
                     - debian:sid
@@ -46,6 +47,15 @@ jobs:
                     - '60'
                     - '61'
                 exclude:
+                    # JavaScript actions are not supported in alpine containers on arm
+                    - container: alpine:edge
+                      architecture: {runner: 'ubuntu-24.04-arm', tag: 'arm'}
+                    # alpine container does not have nfs-utils
+                    - container: alpine:edge
+                      test: '60'
+                    # alpine container does not have systemd
+                    - container: alpine:edge
+                      test: '61'
                     # arch container does not support arm
                     - container: arch:latest
                       architecture: {runner: 'ubuntu-24.04-arm', tag: 'arm'}
