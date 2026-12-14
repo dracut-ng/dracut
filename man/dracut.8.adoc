@@ -788,11 +788,11 @@ _NM_VERSION_::
     overrides the NetworkManager version. Used for **--sysroot**.
 
 _DRACUT_INSTALL_PATH_::
-    overrides **PATH** environment for **dracut-install** to look for
-    binaries relative to **--sysroot**. In a cross-compiled environment
-    (e.g. Yocto), PATH points to natively built binaries that are not
-    in the host's /bin, /usr/bin, etc. **dracut-install** still needs plain
-    /bin and /usr/bin that are relative to the cross-compiled sysroot.
+    overrides the **PATH** environment variable when searching executables to
+    install into the initrd by name. If **--sysroot** is used, the search paths
+    are considered relative to the sysroot in any case. This is primarily
+    useful when using a sysroot where the runtime PATH is different from the
+    host (e.g. one is using merged-usr and the other is not).
 +
 Default:
     _PATH_
