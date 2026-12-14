@@ -161,9 +161,53 @@ arguments.
 To ensure all files in the initramfs hierarchy can be removed, all processes
 still running from the initramfs should not have any open file descriptors left.
 
+[[network]]
 == Network Infrastructure
 
-FIXME
+Network support in the initramfs is split into several dracut modules:
+
+_network_::
+    A meta module, which only pulls in one network backend. If one of the
+    backends _network-manager_, _systemd-networkd_, _connman_ or
+    _network-legacy_ is already included, it is used. Otherwise the first
+    of _network-manager_, _systemd-networkd_ and _connman_, which passes its
+    check and is not omitted, is used. If none of them is usable,
+    _network-legacy_ is used.
+
+_network-manager_, _systemd-networkd_, _connman_, _network-legacy_::
+    The network backends. They parse the network related kernel command line
+    options (like **ip=**), bring up the network interfaces and configure them.
+
+_net-lib_::
+    Common code used by all backends. It installs the shell library
+    _/lib/net-lib.sh_ with helper functions for network scripts and the
+    _/sbin/netroot_ script.
+
+_kernel-network-modules_::
+    Installs the kernel drivers for the network interfaces.
+
+Modules, which need the network, should depend on _network_ and not on a
+specific backend.
+
+The network is only brought up if a module set **netroot** in the _cmdline_
+hook, or if **rd.neednet=1** is given on the kernel command line.
+
+Every time an interface is up and configured, the backend sources the
+_initqueue/online_ hook and then calls _/sbin/netroot_ with the name of the
+interface as the first argument. _/sbin/netroot_ does the following:
+
+. If **root=dhcp** or **root=dhcp6** (or **netroot=dhcp**, **netroot=dhcp6**)
+  was specified, the DHCP options of the interface are read from
+  _/tmp/dhclient.<interface>.dhcpopts_ and **netroot** is set to the DHCP
+  root-path. Then all _cmdline_ hooks with priority 90 are sourced again, so
+  a module can claim the new **netroot** by setting **rootok**.
+. The _netroot_ hook is sourced with the name of the interface as the first
+  argument.
+. The handler for **netroot** is called. The name of the handler is the type
+  of **netroot** (the part before the first colon, with a trailing "4"
+  removed) followed by "root", for example _nfsroot_ for **netroot=nfs4:...**.
+  It is searched for in **PATH** and called with the interface name,
+  **netroot** and **NEWROOT** as arguments.
 
 == Writing a Module
 
@@ -437,7 +481,24 @@ Helper function for determining the path for the kernel image file.
 
 === Network Modules
 
-FIXME
+A module, which mounts the root filesystem from the network (like _nfs_,
+_cifs_, _iscsi_ or _nbd_), usually does the following (see also
+<<network>>):
+
+* Echo _network_ in depends(), to get a network backend.
+* Install a _cmdline_ hook with priority 90 with **inst_hook cmdline 90**.
+  This hook parses **root=** (and the DHCP root-path, when called again by
+  _/sbin/netroot_). If the module can handle the root, the hook sets
+  **netroot** to _<type>:<parameters>_ and **rootok=1**, and adds a script to
+  _initqueue/finished_, which returns 0 once the root is available.
+* Install the handler for _<type>_ as _/sbin/<type>root_. The handler is called
+  with the interface name, **netroot** and **NEWROOT** as arguments. It either
+  mounts the root filesystem on **NEWROOT** (like _nfsroot_) or connects the
+  block device holding the root filesystem (like _iscsiroot_ or _nbdroot_).
+
+Scripts can also be installed in the _netroot_ hook with
+**inst_hook netroot <prio> <src>**. They are sourced before the handler is
+called.
 
 AUTHOR
 ------
