@@ -132,7 +132,7 @@ EOF
     xorriso -as mkisofs -output "$TESTDIR"/iso/linux.iso "$TESTDIR"/live/ -volid "ISO" -iso-level 3
     mkfs.ext4 -q -L dracut_iso -d "$TESTDIR"/iso/ "$TESTDIR"/root_iso.img
 
-    local dracut_modules="dmsquash-live-autooverlay convertfs pollcdrom kernel-modules kernel-modules-extra qemu"
+    local dracut_modules="dmsquash-live-autooverlay convertfs kernel-modules kernel-modules-extra qemu"
 
     if type -p ntfs-3g &> /dev/null; then
         dracut_modules="$dracut_modules dmsquash-live-ntfs"

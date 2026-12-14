@@ -198,7 +198,7 @@ code, there are no specific types or categories for dracut modules.
 | utils
 
 | pollcdrom
-| polls CD-ROM
+| deprecated, does nothing (kernels poll CD-ROM drives themselves since 2.6.38)
 |
 
 | qcom-adsp
