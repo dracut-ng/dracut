@@ -104,41 +104,6 @@ ldconfig_paths() {
     $DRACUT_LDCONFIG ${dracutsysrootdir:+-r ${dracutsysrootdir} -f /etc/ld.so.conf} -pN 2> /dev/null | grep -E -v '/(lib|lib64|usr/lib|usr/lib64)/[^/]*$' | sed -n 's,.* => \(.*\)/.*,\1,p' | sort -u
 }
 
-# Version comparison function.  Assumes Linux style version scheme.
-# $1 = version a
-# $2 = comparison op (gt, ge, eq, le, lt, ne)
-# $3 = version b
-vercmp() {
-    local _n1
-    read -r -a _n1 <<< "${1//./ }"
-    local _op=$2
-    local _n2
-    read -r -a _n2 <<< "${3//./ }"
-    local _i _res
-
-    for ((_i = 0; ; _i++)); do
-        if [[ ! ${_n1[_i]}${_n2[_i]} ]]; then
-            _res=0
-        elif ((${_n1[_i]:-0} > ${_n2[_i]:-0})); then
-            _res=1
-        elif ((${_n1[_i]:-0} < ${_n2[_i]:-0})); then
-            _res=2
-        else
-            continue
-        fi
-        break
-    done
-
-    case $_op in
-        gt) ((_res == 1)) ;;
-        ge) ((_res != 2)) ;;
-        eq) ((_res == 0)) ;;
-        le) ((_res != 1)) ;;
-        lt) ((_res == 2)) ;;
-        ne) ((_res != 0)) ;;
-    esac
-}
-
 # Create all subdirectories for given path without creating the last element.
 # $1 = path
 mksubdirs() {
