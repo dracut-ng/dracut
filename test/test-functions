@@ -208,6 +208,19 @@ build_client_rootfs() {
     unset DRACUT_NO_XATTR
 }
 
+build_server_rootfs() {
+    local rootdir="$1"
+    local server_init="$2"
+
+    rm -rf "$rootdir"
+    build_rootfs_base "$rootdir"
+
+    binaries=$(sed -n "s/^# required binaries: \(.*\)/\1/p" "$server_init")
+    # shellcheck disable=SC2086
+    inst_multiple $binaries
+    inst_script "$server_init" /sbin/init
+}
+
 # Call dracut and log its call in verbose mode
 call_dracut() {
     # Uncomment this to debug failures

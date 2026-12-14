@@ -203,8 +203,7 @@ make_client_rootfs() {
 }
 
 make_server_rootfs() {
-    rm -fr "$TESTDIR"/server-rootfs
-    build_rootfs_base "$TESTDIR"/server-rootfs
+    build_server_rootfs "$TESTDIR"/server-rootfs "./server-init.sh"
 
     mkdir -p "$initdir/etc/nbd-server"
     cat > "$initdir/etc/nbd-server/config" << EOF
@@ -218,11 +217,6 @@ exportname = /dev/disk/by-id/scsi-0QEMU_QEMU_HARDDISK_encrypted
 port = 2001
 bs = 4096
 EOF
-
-    binaries=$(sed -n "s/^# required binaries: \(.*\)/\1/p" ./server-init.sh)
-    # shellcheck disable=SC2086
-    inst_multiple $binaries
-    inst_script ./server-init.sh /sbin/init
 
     inst ./dnsmasq.conf /etc/dnsmasq.conf
     echo "root:x:0:0:root:/root:/bin/sh" > "$initdir/etc/passwd"
