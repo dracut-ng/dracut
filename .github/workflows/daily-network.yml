@@ -45,6 +45,7 @@ jobs:
                     - '31'
                     - '60'
                     - '61'
+                    - '73'
                 exclude:
                     # arch container does not support arm
                     - container: arch:latest
