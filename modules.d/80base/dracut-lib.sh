@@ -558,7 +558,8 @@ fi
 # prints:
 #   ENV{ID_FS_LABEL}="boot"
 #
-# TODO: symlinks
+# A /dev path containing another '/' (like /dev/disk/by-id/foo) is matched as
+# a symlink, because kernel device names do not contain '/'.
 udevmatch() {
     case "$1" in
         UUID=????????-????-????-????-???????????? | LABEL=* | PARTLABEL=* | PARTUUID=????????-????-????-????-????????????)
@@ -570,6 +571,7 @@ udevmatch() {
         PARTUUID=*)
             printf 'ENV{ID_FS_PARTUUID}=="%s*"' "${1#*=}"
             ;;
+        /dev/?*/?*) printf -- 'SYMLINK=="%s"' "${1#/dev/}" ;;
         /dev/?*) printf -- 'KERNEL=="%s"' "${1#/dev/}" ;;
         *) return 255 ;;
     esac
