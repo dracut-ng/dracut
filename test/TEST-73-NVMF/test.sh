@@ -47,6 +47,7 @@ run_server() {
 client_test() {
     local test_name="$1"
     local cmdline="$2"
+    local acpitable_file="${3-}"
 
     client_test_start "$test_name"
 
@@ -58,6 +59,7 @@ client_test() {
         "${disk_args[@]}" \
         -device virtio-net-pci,netdev=lan0,mac=52:54:00:12:34:00 \
         -netdev dgram,id=lan0,local.type=inet,local.host=localhost,local.port=60731,remote.type=inet,remote.host=localhost,remote.port=60730 \
+        ${acpitable_file:+-acpitable "file=${acpitable_file}"} \
         -append "$TEST_KERNEL_CMDLINE $cmdline ro" \
         -initrd "$TESTDIR"/initramfs.testing
 
@@ -77,6 +79,18 @@ client_run() {
 
     client_test "NVMF rd.nvmf.discover=tcp,IP (default port) ip=dhcp" \
         "root=LABEL=nvmfroot rd.nvmf.discover=tcp,192.168.50.1 ip=dhcp $hostargs"
+
+    # The NBFT provides the network configuration, the host identity and
+    # the subsystem, like the iBFT in TEST-70-ISCSI.
+    if "$testdir"/run-qemu --supports -acpitable; then
+        client_test "NVMF NBFT static IP" \
+            "root=LABEL=nvmfroot" "nbft-static.table"
+
+        client_test "NVMF NBFT DHCP" \
+            "root=LABEL=nvmfroot" "nbft-dhcp.table"
+    else
+        echo "CLIENT TEST: NVMF NBFT [SKIPPED]"
+    fi
 }
 
 test_run() {
