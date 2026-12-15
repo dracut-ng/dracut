@@ -151,12 +151,7 @@ make_client_rootfs() {
 }
 
 make_server_rootfs() {
-    build_rootfs_base "$TESTDIR"/server-rootfs
-
-    binaries=$(sed -n "s/^# required binaries: \(.*\)/\1/p" ./server-init.sh)
-    # shellcheck disable=SC2086
-    inst_multiple $binaries
-    inst_script ./server-init.sh /sbin/init
+    build_server_rootfs "$TESTDIR"/server-rootfs "./server-init.sh"
 
     inst ./dnsmasq.conf /etc/dnsmasq.conf
     echo "root:x:0:0:root:/root:/bin/sh" > "$initdir/etc/passwd"

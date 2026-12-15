@@ -82,23 +82,6 @@ quote_args() {
     echo "${args[*]}"
 }
 
-# Install poweroff into $initdir. Some distributions ship poweroff in a
-# separate package (e.g. systemd-sysvcompat on Arch Linux). The test scripts
-# only call "poweroff -f", which systemctl handles without contacting PID 1,
-# so fall back to a poweroff symlink to systemctl.
-inst_poweroff() {
-    local _systemctl
-    if find_binary poweroff > /dev/null; then
-        inst_multiple poweroff
-    elif _systemctl=$(find_binary systemctl); then
-        inst_multiple systemctl
-        ln -sfn "$_systemctl" "$initdir/usr/sbin/poweroff"
-    else
-        echo "Could not find poweroff or systemctl to provide it" >&2
-        return 1
-    fi
-}
-
 # Create the base for a trivial root file system
 build_rootfs_base() {
     local rootdir="$1"
@@ -124,9 +107,17 @@ build_rootfs_base() {
     # variables for inst* functions
     export DRACUT_NO_XATTR=1
     initdir="$rootdir"
+}
 
-    # test-init.sh and the server-init.sh scripts power off the VM
-    inst_poweroff
+# halt/poweroff/reboot are usually symlinks to systemctl, but some distributions
+# ship them in a separate package. molly-guard diverts those symlinks.
+install_systemctl_symlinks() {
+    local rootdir="$1"
+    local binary systemctl
+    systemctl=$(find_binary systemctl) || return 0
+    for binary in halt poweroff reboot; do
+        ln -sfn "$systemctl" "${rootdir}/usr/sbin/$binary"
+    done
 }
 
 # Expects dracut-functions.sh being sourced and configured
@@ -171,6 +162,7 @@ build_client_rootfs() {
     local systemdutildir=/usr/lib/systemd
     if [[ -x "$systemdutildir/systemd" ]]; then
         install_minimal_systemd
+        install_systemctl_symlinks "$rootdir"
         inst_script "$PKGLIBDIR/modules.d/70test-root/test-init.sh" "/sbin/test-init"
         inst_simple "$PKGLIBDIR/modules.d/70test-root/testsuite.service" "$systemdutildir/system/testsuite.service"
         inst_simple "$PKGLIBDIR/modules.d/70test-root/testsuite.target" "$systemdutildir/system/testsuite.target"
@@ -180,6 +172,7 @@ build_client_rootfs() {
         ln -sfn ../lib/systemd/systemd "${rootdir}/sbin/init"
     else
         inst_script "$PKGLIBDIR/modules.d/70test-root/test-init.sh" /sbin/init
+        inst poweroff
     fi
 
     if [[ -n $assertion_file ]]; then
@@ -194,6 +187,31 @@ build_client_rootfs() {
     fi
 
     unset DRACUT_NO_XATTR
+}
+
+build_server_rootfs() {
+    local rootdir="$1"
+    local server_init="$2"
+
+    rm -rf "$rootdir"
+    build_rootfs_base "$rootdir"
+
+    binaries=$(sed -n "s/^# required binaries: \(.*\)/\1/p" "$server_init")
+
+    # poweroff is shipped in a separate package on some distributions (e.g.
+    # systemd-sysvcompat on Arch Linux). test-init.sh only calls "poweroff -f",
+    # which systemctl handles without contacting PID 1.
+    if [[ " $binaries " == *" poweroff "* ]] && ! find_binary poweroff > /dev/null; then
+        local systemctl
+        if systemctl=$(find_binary systemctl); then
+            binaries="${binaries//poweroff/} systemctl"
+            ln -sfn "$systemctl" "$rootdir/usr/sbin/poweroff"
+        fi
+    fi
+
+    # shellcheck disable=SC2086
+    inst_multiple $binaries
+    inst_script "$server_init" /sbin/init
 }
 
 # Call dracut and log its call in verbose mode
