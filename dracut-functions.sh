@@ -701,20 +701,28 @@ fs_get_option() {
     done
 }
 
+# check_kernel_config <option> [<kernel version>]
+# Check if the kernel config option is set. The kernel version defaults to
+# $kernel, which must be set then. Returns true if no kernel config file is
+# found.
 check_kernel_config() {
     local _config_opt="$1"
-    local _config_file
+    local _kver="${2-}"
+    local _config _config_file=""
 
-    # If $no_kernel is set, $kernel will point to the running kernel.
-    # Avoid reading the current kernel config by mistake.
-    [[ $no_kernel == yes ]] && return 0
+    if [[ -z $_kver ]]; then
+        # If $no_kernel is set, $kernel will point to the running kernel.
+        # Avoid reading the current kernel config by mistake.
+        [[ ${no_kernel-} == yes ]] && return 0
+        _kver="${kernel:?check_kernel_config: no kernel version given and \$kernel is not set}"
+    fi
 
     local _config_paths=(
-        "/lib/modules/$kernel/config"
-        "/lib/modules/$kernel/build/.config"
-        "/lib/modules/$kernel/source/.config"
-        "/usr/src/linux-$kernel/.config"
-        "/boot/config-$kernel"
+        "/lib/modules/$_kver/config"
+        "/lib/modules/$_kver/build/.config"
+        "/lib/modules/$_kver/source/.config"
+        "/usr/src/linux-$_kver/.config"
+        "/boot/config-$_kver"
     )
 
     for _config in "${_config_paths[@]}"; do
