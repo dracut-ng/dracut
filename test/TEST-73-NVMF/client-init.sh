@@ -2,6 +2,14 @@
 
 export PATH=/usr/sbin:/usr/bin:/sbin:/bin
 
+# switch_root from busybox does not move /proc, /sys and /dev to the new root.
+# The root file system is read-only, so do not create the mount points.
+[ -e /proc/self/mounts ] || mount -t proc -o nosuid,noexec,nodev proc /proc
+grep -q '^sysfs /sys sysfs' /proc/self/mounts \
+    || mount -t sysfs -o nosuid,noexec,nodev sysfs /sys
+grep -q '^devtmpfs /dev devtmpfs' /proc/self/mounts \
+    || mount -t devtmpfs -o mode=755,noexec,nosuid,strictatime devtmpfs /dev
+
 : > /dev/watchdog
 
 # shellcheck disable=SC2317,SC2329  # called via EXIT trap
