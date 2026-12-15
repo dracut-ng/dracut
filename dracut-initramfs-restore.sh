@@ -53,7 +53,7 @@ find_initrd_for_kernel_version() {
 extract_initrd() {
     local initrd="$1"
     if command -v 3cpio > /dev/null; then
-        3cpio --extract "$initrd"
+        3cpio --extract --force "$initrd"
     else
         dracut-extractinitrd "$initrd"
     fi
