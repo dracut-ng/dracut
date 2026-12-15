@@ -1,9 +1,10 @@
 #!/bin/sh
+
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+
 : > /dev/watchdog
 . /lib/dracut-lib.sh
 . /lib/url-lib.sh
-
-export PATH=/usr/sbin:/usr/bin:/sbin:/bin
 
 # shellcheck disable=SC2317,SC2329  # called via EXIT trap
 _poweroff() {
