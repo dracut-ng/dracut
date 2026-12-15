@@ -11,6 +11,7 @@ import time
 
 
 def parse_args() -> argparse.Namespace:
+    """Parse the command line arguments."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("pid", type=int, help="PID of the NTP server process")
     parser.add_argument("port", type=int, help="UDP port NTP server is listening on")
@@ -31,6 +32,7 @@ def parse_args() -> argparse.Namespace:
 
 
 def wait_for_ntp(pid: int, port: int, timeout: float) -> bool:
+    """Wait until the NTP server responds; return False on timeout or exit."""
     logger = logging.getLogger(__name__)
     deadline = time.monotonic() + timeout
     # Minimal 48-byte NTPv4 client request packet (LI=0, VN=4, Mode=3 -> 0x23)
@@ -84,6 +86,7 @@ def wait_for_ntp(pid: int, port: int, timeout: float) -> bool:
 
 
 def main() -> int:
+    """Wait for the NTP server and return the exit code."""
     args = parse_args()
     logging.basicConfig(
         level=logging.INFO if args.verbose else logging.WARNING,
