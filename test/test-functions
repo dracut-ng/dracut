@@ -530,19 +530,26 @@ while (($# > 0)); do
                 echo -e "TEST: $TEST_DESCRIPTION " "$COLOR_SUCCESS" "[STARTED]" "$COLOR_NORMAL"
             fi
             trap print_test_result ERR
+            # Call test_cleanup on failure too, to stop servers started by
+            # test_setup or test_run. Keep $TESTDIR for debugging by not
+            # calling test_common_cleanup on failure.
             if [[ ${V-} == "1" || ${V-} == "2" ]]; then
                 tee_command="tee"
                 set -o pipefail
                 (
+                    trap test_cleanup EXIT
                     test_setup
                     test_run
+                    trap - EXIT
                     test_cleanup
                     test_common_cleanup
                 ) 2>&1 | "$tee_command" "test${TEST_RUN_ID:+-$TEST_RUN_ID}.log"
             else
                 (
+                    trap test_cleanup EXIT
                     test_setup
                     test_run
+                    trap - EXIT
                     test_cleanup
                     test_common_cleanup
                 ) > test${TEST_RUN_ID:+-$TEST_RUN_ID}.log 2>&1
