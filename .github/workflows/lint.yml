@@ -71,6 +71,37 @@ jobs:
             - name: yamllint
               run: yamllint --format github --strict .
 
+    lint-python:
+        name: lint-python-${{ matrix.tool }}
+        runs-on: ubuntu-latest
+
+        strategy:
+            fail-fast: false
+            matrix:
+                include:
+                    - tool: black
+                      args: --check --diff
+                    - tool: isort
+                      args: --check-only --diff
+                    - tool: ruff
+                      args: check
+                    - tool: mypy
+                      args: ''
+                    - tool: pylint
+                      args: ''
+
+        steps:
+            - uses: actions/checkout@v7
+
+            - name: install ${{ matrix.tool }}
+              run: pipx install ${{ matrix.tool }}
+
+            # Use git ls-files instead of letting the tools search the
+            # current directory, because mypy skips hidden directories
+            # like .github.
+            - name: ${{ matrix.tool }}
+              run: git ls-files -z '*.py' | xargs -0 ${{ matrix.tool }} ${{ matrix.args }}
+
     update-labeler-config:
         runs-on: ubuntu-latest
         steps:
