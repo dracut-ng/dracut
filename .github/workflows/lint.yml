@@ -61,6 +61,16 @@ jobs:
             - name: check formatting
               run: git diff --exit-code
 
+    lint-yaml:
+        runs-on: ubuntu-latest
+
+        steps:
+            - uses: actions/checkout@v7
+
+            # yamllint is preinstalled on the GitHub-hosted Ubuntu runners
+            - name: yamllint
+              run: yamllint --format github --strict .
+
     update-labeler-config:
         runs-on: ubuntu-latest
         steps:
