@@ -100,9 +100,6 @@ test_run() {
         return 1
     fi
     client_run
-    local res="$?"
-    kill_server
-    return "$res"
 }
 
 client_run() {
@@ -158,8 +155,6 @@ client_run() {
     #    client_test "NBD root=LABEL=dracut netroot=dhcp (w/ fstype and opts)" \
     #                52:54:00:12:34:05 \
     #                "root=LABEL=dracut rd.luks.uuid=$ID_FS_UUID rd.lv.vg=dracut netroot=dhcp"
-
-    stop_server
 }
 
 make_encrypted_rootfs() {
@@ -258,12 +253,8 @@ test_setup() {
         -f "$TESTDIR"/initramfs.server
 }
 
-kill_server() {
-    stop_server
-}
-
 test_cleanup() {
-    kill_server
+    stop_server
 }
 
 # shellcheck disable=SC1090

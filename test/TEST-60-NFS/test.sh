@@ -206,8 +206,6 @@ test_run() {
 
     test_nfsv3
     test_nfsv4
-
-    stop_server
 }
 
 make_server_rootfs() {
