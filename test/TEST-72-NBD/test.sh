@@ -49,7 +49,6 @@ client_test() {
     local cmdline="$3"
     local fstype=${4-ext4}
     local fsopt=${5-ro}
-    local found opts nbdinfo
 
     client_test_start "$test_name"
 
@@ -61,33 +60,11 @@ client_test() {
         "${disk_args[@]}" \
         -device virtio-net-pci,netdev=lan0,mac="$mac" \
         -netdev dgram,id=lan0,local.type=inet,local.host=localhost,local.port=60721,remote.type=inet,remote.host=localhost,remote.port=60720 \
-        -append "$TEST_KERNEL_CMDLINE $cmdline rd.auto ro" \
+        -append "$TEST_KERNEL_CMDLINE $cmdline rd.auto ro test.fstype=$fstype test.fsopt=$fsopt" \
         -initrd "$TESTDIR"/initramfs.testing
 
-    if ! test_marker_check nbd-OK; then
+    if ! test_marker_check; then
         client_test_end "FAILED - MISSING MARKER"
-        return 1
-    fi
-
-    # nbdinfo=( fstype fsoptions )
-    read -r -a nbdinfo < <(awk '{print $2, $3; exit}' "$TESTDIR"/marker.img)
-
-    if [[ ${nbdinfo[0]} != "$fstype" ]]; then
-        client_test_end "FAILED - WRONG FS TYPE: \"${nbdinfo[0]}\" != \"$fstype\""
-        return 1
-    fi
-
-    opts=${nbdinfo[1]},
-    while [[ $opts ]]; do
-        if [[ ${opts%%,*} == "$fsopt" ]]; then
-            found=1
-            break
-        fi
-        opts=${opts#*,}
-    done
-
-    if [[ ! $found ]]; then
-        client_test_end "FAILED - BAD FS OPTS: \"${nbdinfo[1]}\" != \"$fsopt\""
         return 1
     fi
 
@@ -165,9 +142,7 @@ client_run() {
 make_encrypted_rootfs() {
     rm -fr "$TESTDIR"/overlay
     # Create what will eventually be our root filesystem onto an overlay
-    build_client_rootfs "$TESTDIR/overlay/source"
-    inst_multiple ip grep
-    inst_init ./client-init.sh "$TESTDIR"/overlay/source
+    build_client_rootfs "$TESTDIR/overlay/source" ./assertion.sh
 
     # create an initramfs that will create the target root filesystem.
     # We do it this way so that we do not risk trashing the host mdraid
@@ -194,10 +169,7 @@ make_encrypted_rootfs() {
 }
 
 make_client_rootfs() {
-    build_client_rootfs "$TESTDIR/client-rootfs"
-    inst_multiple ip
-    inst_init ./client-init.sh "$TESTDIR"/client-rootfs
-
+    build_client_rootfs "$TESTDIR/client-rootfs" ./assertion.sh
     build_ext4_image "$TESTDIR/client-rootfs" "$TESTDIR"/unencrypted.img dracut
     rm -fr "$TESTDIR"/client-rootfs
 }

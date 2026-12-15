@@ -61,7 +61,7 @@ run_client() {
         -append "$TEST_KERNEL_CMDLINE $*" \
         -initrd "$TESTDIR"/initramfs.testing
 
-    if ! test_marker_check iscsi-OK; then
+    if ! test_marker_check; then
         client_test_end "FAILED - MISSING MARKER"
         return 1
     fi
@@ -118,11 +118,7 @@ test_check() {
 }
 
 make_client_rootfs() {
-    build_client_rootfs "$TESTDIR/overlay/source"
-    inst_multiple ip grep setsid
-    mkdir -p -- "$TESTDIR"/overlay/source/var/lib/nfs/rpc_pipefs
-    inst_init ./client-init.sh "$TESTDIR"/overlay/source
-
+    build_client_rootfs "$TESTDIR/overlay/source" ./assertion.sh
     build_ext4_image "$TESTDIR/overlay/source" "$TESTDIR"/singleroot.img singleroot
 
     # create an initramfs that will create the target root filesystem.
