@@ -25,12 +25,22 @@ export PS1='server:\w\$ '
 echo "made it to the iSCSI multi server rootfs!"
 echo server > /proc/sys/kernel/hostname
 
+# Wait for the interface enx<MAC> to appear. server.link names it after its MAC
+# address, but only systemd-udevd applies .link files. Rename the interface
+# with that MAC address otherwise (e.g. with eudev).
 wait_for_if_link() {
     local cnt=0
-    local li
+    local addr_file a b c d e f dev
     while [ $cnt -lt 600 ]; do
-        li=$(ip -o link show dev "$1" 2> /dev/null)
-        [ -n "$li" ] && return 0
+        ip -o link show dev "$1" > /dev/null 2>&1 && return 0
+        for addr_file in /sys/class/net/*/address; do
+            [ -r "$addr_file" ] || continue
+            IFS=: read -r a b c d e f < "$addr_file"
+            [ "enx$a$b$c$d$e$f" = "$1" ] || continue
+            dev="${addr_file%/address}"
+            dev="${dev##*/}"
+            ip link set dev "$dev" name "$1" && return 0
+        done
         sleep 0.1
         cnt=$((cnt + 1))
     done
