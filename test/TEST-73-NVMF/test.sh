@@ -99,9 +99,6 @@ test_run() {
         return 1
     fi
     client_run
-    local res="$?"
-    stop_server
-    return "$res"
 }
 
 make_client_rootfs() {

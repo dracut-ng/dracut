@@ -108,9 +108,6 @@ test_run() {
         return 1
     fi
     do_test_run
-    ret=$?
-    stop_server
-    return $ret
 }
 
 test_check() {
