@@ -13,8 +13,8 @@ on:  # yamllint disable-line rule:truthy
     workflow_dispatch:
 
 env:
-    # set V to 2 when re-running jobs with debug logging enabled
-    # see https://docs.github.com/en/actions/monitoring-and-troubleshooting-workflows/troubleshooting-workflows/enabling-debug-logging
+    # set V to 2 when re-running jobs with debug logging enabled, see
+    # https://docs.github.com/en/actions/monitoring-and-troubleshooting-workflows/troubleshooting-workflows/enabling-debug-logging
     V: "${{ secrets.ACTIONS_STEP_DEBUG && '2' }}"
 
 jobs:

@@ -50,12 +50,24 @@ jobs:
             - id: set-matrix
               name: 'Set Matrix'
               run: |
-                   [[ '${{ inputs.registry }}' != '' ]] && echo 'registry="${{ inputs.registry }}"' >> $GITHUB_OUTPUT \
-                   || ( echo 'registry="ghcr.io/${{ github.repository_owner }}"' >> $GITHUB_OUTPUT )
-                   [[ '${{ inputs.container }}' != 'all' ]] && echo 'container=["${{ inputs.container }}"]' >> $GITHUB_OUTPUT \
-                   || ( containers=$(find test/container -name 'Dockerfile-*' | cut -d\- -f2 | tr '[:upper:]' '[:lower:]' | sed -z 's/\n/","/g'); echo "container=[\"${containers%??}]" >> $GITHUB_OUTPUT )
-                   [[ '${{ toJson(fromJson(inputs.test)) }}' != '[]' ]] && echo 'tests=${{ inputs.test }}' >> $GITHUB_OUTPUT \
-                   || ( tests=$(find test -type d -a -name 'TEST-*' | cut -d\- -f2 | sed -z 's/\n/","/g' ); echo "tests=[\"${tests%??}]" >> $GITHUB_OUTPUT )
+                   if [[ '${{ inputs.registry }}' != '' ]]; then
+                       echo 'registry="${{ inputs.registry }}"' >> $GITHUB_OUTPUT
+                   else
+                       echo 'registry="ghcr.io/${{ github.repository_owner }}"' >> $GITHUB_OUTPUT
+                   fi
+                   if [[ '${{ inputs.container }}' != 'all' ]]; then
+                       echo 'container=["${{ inputs.container }}"]' >> $GITHUB_OUTPUT
+                   else
+                       containers=$(find test/container -name 'Dockerfile-*' | cut -d\- -f2 \
+                           | tr '[:upper:]' '[:lower:]' | sed -z 's/\n/","/g')
+                       echo "container=[\"${containers%??}]" >> $GITHUB_OUTPUT
+                   fi
+                   if [[ '${{ toJson(fromJson(inputs.test)) }}' != '[]' ]]; then
+                       echo 'tests=${{ inputs.test }}' >> $GITHUB_OUTPUT
+                   else
+                       tests=$(find test -type d -a -name 'TEST-*' | cut -d\- -f2 | sed -z 's/\n/","/g')
+                       echo "tests=[\"${tests%??}]" >> $GITHUB_OUTPUT
+                   fi
     test:
         needs: matrix
         runs-on: ubuntu-24.04
