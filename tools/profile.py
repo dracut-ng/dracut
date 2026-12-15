@@ -17,42 +17,44 @@
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #
+"""Sum up the time spent per source line in the output of "dracut --profile"."""
 
-import sys
 import operator
 import re
-loglines = sys.stdin
+import sys
+from collections.abc import Iterable, Iterator
 
-logpats  = r'[+]+[ \t]+([^ \t]+)[ \t]+([^ \t:]+):[ ]+.*'
+LOGPAT = re.compile(r"[+]+[ \t]+([^ \t]+)[ \t]+([^ \t:]+):[ ]+.*")
 
-logpat   = re.compile(logpats)
 
-groups   = (logpat.match(line) for line in loglines)
-tuples   = (g.groups() for g in groups if g)
+def parse(lines: Iterable[str]) -> Iterator[tuple[str, str]]:
+    """Yield (timestamp, source line) for each trace line."""
+    for line in lines:
+        match = LOGPAT.match(line)
+        if match:
+            yield match.group(1), match.group(2)
 
-def gen_times(t):
-    oldx=None
-    for x in t:
-        fx=float(x[0])
-        if oldx:
-            #print fx - float(oldx[0]), x[0], x[1], oldx[0], oldx[1]
-            if ((fx - float(oldx[0])) > 0):
-                    yield (fx - float(oldx[0]), oldx[1])
 
-        oldx = x
+def gen_times(entries: Iterable[tuple[str, str]]) -> Iterator[tuple[float, str]]:
+    """Yield (time until the next trace line, source line)."""
+    prev = None
+    for entry in entries:
+        if prev:
+            delta = float(entry[0]) - float(prev[0])
+            if delta > 0:
+                yield delta, prev[1]
+        prev = entry
 
-colnames = ('time','line')
 
-log      = (dict(zip(colnames,t)) for t in gen_times(tuples))
+def main() -> None:
+    """Print the time spent per source line, sorted by time."""
+    times: dict[str, float] = {}
+    for delta, line in gen_times(parse(sys.stdin)):
+        times[line] = times.get(line, 0) + delta
 
-if __name__ == '__main__':
-    e={}
-    for x in log:
-        if not x['line'] in e:
-            e[x['line']] = x['time']
-        else:
-            e[x['line']] += x['time']
+    for line, delta in sorted(times.items(), key=operator.itemgetter(1), reverse=True):
+        print(line, delta)
 
-    sorted_x = sorted(e.iteritems(), key=operator.itemgetter(1), reverse=True)
-    for x in sorted_x:
-        print x[0], x[1]
+
+if __name__ == "__main__":
+    main()
