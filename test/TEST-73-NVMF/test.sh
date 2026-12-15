@@ -47,7 +47,6 @@ run_server() {
 client_test() {
     local test_name="$1"
     local cmdline="$2"
-    local -a nvmfinfo
 
     client_test_start "$test_name"
 
@@ -62,16 +61,8 @@ client_test() {
         -append "$TEST_KERNEL_CMDLINE $cmdline ro" \
         -initrd "$TESTDIR"/initramfs.testing
 
-    if ! test_marker_check nvmf-OK; then
+    if ! test_marker_check; then
         client_test_end "FAILED - MISSING MARKER"
-        return 1
-    fi
-
-    # nvmfinfo=( device fstype fsoptions )
-    read -r -a nvmfinfo < <(awk '{print $2, $3, $4; exit}' "$TESTDIR"/marker.img)
-
-    if [[ ${nvmfinfo[0]} != /dev/nvme* ]]; then
-        client_test_end "FAILED - ROOT NOT ON NVME: \"${nvmfinfo[0]}\""
         return 1
     fi
 
@@ -100,10 +91,7 @@ test_run() {
 }
 
 make_client_rootfs() {
-    build_client_rootfs "$TESTDIR/client-rootfs"
-    inst_multiple ip
-    inst_init ./client-init.sh "$TESTDIR"/client-rootfs
-
+    build_client_rootfs "$TESTDIR/client-rootfs" ./assertion.sh
     build_ext4_image "$TESTDIR/client-rootfs" "$TESTDIR"/root.img nvmfroot
     rm -fr "$TESTDIR"/client-rootfs
 }

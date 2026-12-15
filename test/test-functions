@@ -185,8 +185,10 @@ build_client_rootfs() {
     if [[ -n $assertion_file ]]; then
         inst_script "$assertion_file" /assertion.sh
         binaries=$(sed -n "s/^# required binaries: \(.*\)/\1/p" "$assertion_file")
-        # shellcheck disable=SC2086
-        inst_multiple $binaries
+        if [[ -n $binaries ]]; then
+            # shellcheck disable=SC2086
+            inst_multiple $binaries
+        fi
     fi
 
     if command -v hardlink > /dev/null; then
