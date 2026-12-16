@@ -578,6 +578,10 @@ udevmatch() {
 label_uuid_to_dev() {
     local _dev
     _dev="${1#block:}"
+    # Remove the quotes like systemd does, e.g. root=LABEL="my root"
+    while [ "${_dev#*\"}" != "$_dev" ]; do
+        _dev="${_dev%%\"*}${_dev#*\"}"
+    done
     case "$_dev" in
         LABEL=*)
             echo "/dev/disk/by-label/$(echo "${_dev#LABEL=}" | sed 's,/,\\x2f,g;s, ,\\x20,g')"

@@ -157,6 +157,27 @@ test_run() {
             [[ ${args[$i]} == "${RESULT[$i]}" ]] || ret=$((ret + 1))
         done
 
+        # quotes in the value are removed like systemd does
+        # (https://github.com/dracut-ng/dracut/issues/558)
+        unset TEST
+        declare -A TEST
+        TEST=(
+            ['LABEL="my root"']='/dev/disk/by-label/my\x20root'
+            ['block:PARTLABEL="root"']='/dev/disk/by-partlabel/root'
+            ['UUID="1234-abcd"']='/dev/disk/by-uuid/1234-abcd'
+            # an unbalanced quote is removed too, like systemd does
+            ['LABEL="my root']='/dev/disk/by-label/my\x20root'
+            ['LABEL=a/b']='/dev/disk/by-label/a\x2fb'
+            ['/dev/sda1']='/dev/sda1'
+        )
+        for key in "${!TEST[@]}"; do
+            val=$(label_uuid_to_dev "$key")
+            if [[ $val != "${TEST[$key]}" ]]; then
+                echo "label_uuid_to_dev '$key' != '${TEST[$key]}' but '$val'" >&2
+                ret=$((ret + 1))
+            fi
+        done
+
         return $ret
     )
 }
