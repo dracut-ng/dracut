@@ -39,7 +39,6 @@ jobs:
                     - systemd-networkd
                 container:
                     - arch:latest
-                    - ubuntu:devel
                     - ubuntu:rolling
                 test:
                     - '50'

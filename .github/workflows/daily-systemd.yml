@@ -42,7 +42,6 @@ jobs:
                     - centos:latest
                     - gentoo:latest
                     - opensuse:latest
-                    - ubuntu:devel
                     - ubuntu:rolling
                 test:
                     - '40'

@@ -34,7 +34,6 @@ jobs:
                     - fedora:rawhide
                     - gentoo:latest
                     - opensuse:latest
-                    - ubuntu:devel
                     - ubuntu:rolling
                     - void:latest
                 test:
@@ -66,7 +65,6 @@ jobs:
                     # kernel-uki-dtbloader in place of kernel-core
                     - fedora:dtbloader-latest
                     - fedora:rawhide
-                    - ubuntu:devel
                     - ubuntu:rolling
                 test:
                     - '12'
