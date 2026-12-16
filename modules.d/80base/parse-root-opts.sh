@@ -4,9 +4,11 @@
 root=$(getarg root=)
 
 rflags="$(getarg rootflags=)"
-getargbool 0 ro && rflags="${rflags},ro"
-getargbool 0 rw && rflags="${rflags},rw"
-rflags="${rflags#,}"
+# like the kernel and systemd, the last of "ro" and "rw" wins and it takes
+# precedence over "ro" or "rw" in rootflags=
+_rootrw="$(getrootrw)"
+[ -n "$_rootrw" ] && rflags="${rflags:+${rflags},}${_rootrw}"
+unset _rootrw
 
 fstype="$(getarg rootfstype=)"
 if [ -z "$fstype" ]; then

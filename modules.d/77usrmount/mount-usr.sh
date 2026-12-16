@@ -34,7 +34,7 @@ fsck_usr() {
 }
 
 mount_usr() {
-    local _dev _mp _fs _opts _ _usr_found _ _freq _passno
+    local _dev _mp _fs _opts _ _usr_found _ _freq _passno _rootrw
     # check, if we have to mount the /usr filesystem
     while read -r _dev _mp _fs _opts _freq _passno || [ -n "$_dev" ]; do
         [ "${_dev%%#*}" != "$_dev" ] && continue
@@ -53,12 +53,10 @@ mount_usr() {
                 rflags=$(filtersubvol "$rflags")
                 rflags=${rflags%%,}
                 _opts="${_opts:+${_opts},}${rflags}"
-            elif getargbool 0 ro; then
-                # if "ro" is specified, we want /usr to be mounted read-only
-                _opts="${_opts:+${_opts},}ro"
-            elif getargbool 0 rw; then
-                # if "rw" is specified, we want /usr to be mounted read-write
-                _opts="${_opts:+${_opts},}rw"
+            else
+                # if "ro" or "rw" is specified, mount /usr accordingly
+                _rootrw="$(getrootrw)"
+                [ -n "$_rootrw" ] && _opts="${_opts:+${_opts},}${_rootrw}"
             fi
             echo "$_dev ${NEWROOT}${_mp} $_fs ${_opts} $_freq $_passno"
             _usr_found="1"

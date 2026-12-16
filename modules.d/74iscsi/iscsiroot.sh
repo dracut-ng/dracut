@@ -138,8 +138,7 @@ handle_netroot() {
     fi
 
     # XXX is this needed?
-    getarg ro && iscsirw=ro
-    getarg rw && iscsirw=rw
+    iscsirw=$(getrootrw)
     fsopts=${fsopts:+$fsopts,}${iscsirw}
 
     if [ -z "$iscsi_initiator" ] && [ -f /sys/firmware/ibft/initiator/initiator-name ] && ! [ -f /tmp/iscsi_set_initiator ]; then

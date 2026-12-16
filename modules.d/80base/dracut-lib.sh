@@ -253,6 +253,34 @@ getargbool() {
     return 0
 }
 
+# Print the last "ro" or "rw" from a list of mount options separated by commas,
+# or nothing if the list has neither.
+# example: get_ro_rw_from_opts "ro,noatime,rw" prints "rw"
+get_ro_rw_from_opts() {
+    local IFS=","
+    local _o _rw=""
+    for _o in $1; do
+        case "$_o" in
+            ro | rw) _rw="$_o" ;;
+        esac
+    done
+    printf "%s" "$_rw"
+}
+
+# Print "ro" or "rw" for the root filesystem as requested on the kernel
+# command line, or nothing if neither is present. Like the kernel and
+# systemd, the last of "ro" and "rw" wins.
+getrootrw() {
+    local _o _rw=""
+    CMDLINE=$(getcmdline)
+    for _o in $CMDLINE; do
+        case "$_o" in
+            ro | rw) _rw="$_o" ;;
+        esac
+    done
+    printf "%s" "$_rw"
+}
+
 isdigit() {
     case "$1" in
         *[!0-9]* | "") return 1 ;;
