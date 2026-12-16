@@ -35,7 +35,6 @@ jobs:
                 container:
                     - alpine:edge
                     - arch:latest
-                    - debian:latest
                     - debian:sid
                     - fedora:latest
                     - fedora:rawhide
@@ -55,9 +54,6 @@ jobs:
                     # arch container does not support arm
                     - container: arch:latest
                       architecture: {runner: 'ubuntu-24.04-arm', tag: 'arm'}
-                    # https://github.com/dracut-ng/dracut/issues/2992
-                    - container: debian:latest
-                      test: '61'
                     # https://github.com/dracut-ng/dracut/issues/2522
                     - container: fedora:rawhide
                       test: '60'
