@@ -28,7 +28,6 @@ jobs:
                 container:
                     - alpine:edge
                     - arch:latest
-                    - debian:sid
                     - fedora:latest
                     - fedora:rawhide
                     - gentoo:latest
@@ -57,7 +56,6 @@ jobs:
             fail-fast: false
             matrix:
                 container:
-                    - debian:sid
                     - fedora:latest
                     # kernel-uki-dtbloader in place of kernel-core
                     - fedora:dtbloader-latest

@@ -33,7 +33,6 @@ jobs:
                       tag: arm
                       timeout: 40
                 container:
-                    - debian:sid
                     - fedora:latest
                     # kernel-uki-dtbloader in place of kernel-core
                     - fedora:dtbloader-latest
@@ -98,7 +97,6 @@ jobs:
                       tag: arm
                       timeout: 40
                 container:
-                    - debian:sid
                     - fedora:latest
                     - fedora:rawhide
                     - gentoo:latest
@@ -108,10 +106,6 @@ jobs:
                     - '80'
                     - '82'
                     - '83'
-                exclude:
-                    # cpio is not installed on Debian/Ubuntu
-                    - container: debian:sid
-                      test: '83'
         container:
             image: ghcr.io/dracut-ng/${{ matrix.container }}
             options: '--device=/dev/kvm --privileged'

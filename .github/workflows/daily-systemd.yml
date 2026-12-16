@@ -35,7 +35,6 @@ jobs:
                 container:
                     - arch:latest
                     - azurelinux:latest
-                    - debian:sid
                     - fedora:latest
                     - fedora:rawhide
                     - centos:latest
