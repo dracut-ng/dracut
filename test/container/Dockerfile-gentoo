@@ -71,8 +71,10 @@ emerge --quiet --deep --autounmask-continue=y --with-bdeps=n --noreplace \
     sys-devel/flex \
     sys-fs/btrfs-progs \
     sys-fs/cryptsetup \
+    sys-fs/dosfstools \
     sys-fs/erofs-utils \
     sys-fs/mdadm \
+    sys-fs/mtools \
     sys-fs/multipath-tools \
     sys-fs/squashfs-tools \
     sys-fs/xfsprogs \

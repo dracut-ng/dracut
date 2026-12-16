@@ -29,6 +29,7 @@ RUN dnf -y install --setopt=install_weak_deps=False \
     dhcpcd \
     diffutils \
     dnsmasq \
+    dosfstools \
     dracut-live \
     e2fsprogs \
     erofs-utils \
@@ -51,6 +52,7 @@ RUN dnf -y install --setopt=install_weak_deps=False \
     make \
     mdadm \
     memstrack \
+    mtools \
     ndctl \
     nfs-utils \
     nvme-cli \

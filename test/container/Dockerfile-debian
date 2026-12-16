@@ -52,6 +52,7 @@ RUN case $(dpkg --print-architecture) in \
     docbook \
     docbook-xml \
     docbook-xsl \
+    dosfstools \
     dracut \
     dracut-network \
     dracut-test \
@@ -79,6 +80,7 @@ RUN case $(dpkg --print-architecture) in \
     lzop \
     make \
     mdadm \
+    mtools \
     multipath-tools \
     nbd-client \
     nbd-server \
