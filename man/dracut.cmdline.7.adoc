@@ -1021,6 +1021,34 @@ NOTE:
     If "exportname" instead of "port" is given the standard port is used.
     Newer versions of nbd are only supported with "exportname".
 
+VIRTFS
+~~~~~~
+Requires the dracut 'virtfs' module.
+
+**root=**virtfs:__<mount-tag>__::
+    mount 9p (virtfs) share using the tag <mount-tag> with the options
+    "trans=virtio,version=9p2000.L".
+    The tag name is arbitrary and must match the mount_tag given in the qemu
+    '-virtfs' or '-fsdev'/'-device virtio-9p-pci' command.
+    Options given with "rootflags=", "ro" and "rw" are appended to these
+    defaults and take precedence over them.
+    If _/etc/fstab_ on the share contains mount options for _/_, the root
+    filesystem is remounted with those options, unless "rd.fstab=0" or
+    "rootflags=" is given.
+
+**rootfstype=**9p **root=**__<mount-tag>__::
+    same as **root=**virtfs:__<mount-tag>__.
+
+Both formats are supported by the 'virtfs' dracut module.
+
+See https://wiki.qemu.org/Documentation/9psetup for more information.
+
+[listing]
+.Example
+--
+root=virtfs:host rw
+--
+
 VIRTIOFS
 ~~~~~~~~
 Requires the dracut 'virtiofs' module.
