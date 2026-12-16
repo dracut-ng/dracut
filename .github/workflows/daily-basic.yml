@@ -33,7 +33,6 @@ jobs:
                       tag: arm
                       timeout: 40
                 container:
-                    - debian:latest
                     - debian:sid
                     - fedora:latest
                     # kernel-uki-dtbloader in place of kernel-core
@@ -99,7 +98,6 @@ jobs:
                       tag: arm
                       timeout: 40
                 container:
-                    - debian:latest
                     - debian:sid
                     - fedora:latest
                     - fedora:rawhide
