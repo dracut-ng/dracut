@@ -15,7 +15,8 @@ check() {
         # and if Appearance is set to the value defined for keyboard (0x03C1)
         [ -d "/sys/class/bluetooth" ] && grep -qsiE -e 'Class=0x[0-9a-f]{3}5[4c]0' -e 'Appearance=0x03c1' /var/lib/bluetooth/*/*/info \
             && [[ " $dracutmodules $add_dracutmodules $force_add_dracutmodules $prefer_dracutmodules " != *\ bluetooth\ * ]] \
-            && dwarn "If you need to use bluetooth, please include it explicitly."
+            && dwarn 'bluetooth: a Bluetooth keyboard is paired, but the "bluetooth" dracut module is not included.' \
+                'To use the keyboard during boot (e.g. to enter a disk passphrase), add the "bluetooth" dracut module.'
     fi
 
     return 255
