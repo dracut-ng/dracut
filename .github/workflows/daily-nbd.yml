@@ -41,7 +41,7 @@ jobs:
                     - ubuntu:devel
                     - ubuntu:rolling
                 test:
-                    - "72"
+                    - '72'
                 exclude:
                     # arch container does not support arm
                     - container: arch:latest
@@ -50,7 +50,7 @@ jobs:
             image: ghcr.io/dracut-ng/${{ matrix.container }}
             options: '--device=/dev/kvm --privileged'
         steps:
-            - name: "Checkout Repository"
+            - name: 'Checkout Repository'
               uses: actions/checkout@v7
-            - name: "${{ matrix.container }} TEST-${{ matrix.test }}"
-              run: ./test/test-container.sh "TEST-${{ matrix.test }}" ${{ matrix.test }}
+            - name: '${{ matrix.container }} TEST-${{ matrix.test }}'
+              run: ./test/test-container.sh 'TEST-${{ matrix.test }}' ${{ matrix.test }}

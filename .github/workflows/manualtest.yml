@@ -5,27 +5,27 @@ on:  # yamllint disable-line rule:truthy
     workflow_dispatch:
         inputs:
             test:
-                description: "Array of tests to run, such as [11,12]"
-                default: "[]"
+                description: 'Array of tests to run, such as [11,12]'
+                default: '[]'
             container:
                 type: choice
                 description: 'distro'
                 default: 'all'
                 options:
-                    - "all"
-                    - "alpine:edge"
-                    - "azurelinux:latest"
-                    - "centos:latest"
-                    - "fedora:latest"
-                    - "fedora:rawhide"
-                    - "arch:latest"
-                    - "debian:latest"
-                    - "debian:sid"
-                    - "ubuntu:devel"
-                    - "ubuntu:rolling"
-                    - "opensuse:latest"
-                    - "gentoo:latest"
-                    - "void:latest"
+                    - 'all'
+                    - 'alpine:edge'
+                    - 'azurelinux:latest'
+                    - 'centos:latest'
+                    - 'fedora:latest'
+                    - 'fedora:rawhide'
+                    - 'arch:latest'
+                    - 'debian:latest'
+                    - 'debian:sid'
+                    - 'ubuntu:devel'
+                    - 'ubuntu:rolling'
+                    - 'opensuse:latest'
+                    - 'gentoo:latest'
+                    - 'void:latest'
             env:
                 description: 'Environment (optional)'
                 default: '{"DEBUGFAIL": "rd.debug"}'
@@ -43,19 +43,31 @@ jobs:
             container: ${{ steps.set-matrix.outputs.container }}
             tests: ${{ steps.set-matrix.outputs.tests }}
         steps:
-            - name: "Checkout Repository"
+            - name: 'Checkout Repository'
               uses: actions/checkout@v7
               with:
                   fetch-depth: 0
             - id: set-matrix
-              name: "Set Matrix"
+              name: 'Set Matrix'
               run: |
-                   [[ "${{ inputs.registry }}" != '' ]] && echo "registry=\"${{ inputs.registry }}\"" >> $GITHUB_OUTPUT \
-                   || ( echo "registry=\"ghcr.io/${{ github.repository_owner }}\"" >> $GITHUB_OUTPUT )
-                   [[ "${{ inputs.container }}" != 'all' ]] && echo "container=[\"${{ inputs.container }}\"]" >> $GITHUB_OUTPUT \
-                   || ( containers=$(find test/container -name "Dockerfile-*" | cut -d\- -f2 | tr '[:upper:]' '[:lower:]' | sed -z 's/\n/","/g'); echo "container=[\"${containers%??}]" >> $GITHUB_OUTPUT )
-                   [[ "${{ toJson(fromJson(inputs.test)) }}" != '[]' ]] && echo "tests=${{ inputs.test }}" >> $GITHUB_OUTPUT \
-                   || ( tests=$(find test -type d -a -name "TEST-*" | cut -d\- -f2 | sed -z 's/\n/","/g' ); echo "tests=[\"${tests%??}]" >> $GITHUB_OUTPUT )
+                   if [[ '${{ inputs.registry }}' != '' ]]; then
+                       echo 'registry="${{ inputs.registry }}"' >> $GITHUB_OUTPUT
+                   else
+                       echo 'registry="ghcr.io/${{ github.repository_owner }}"' >> $GITHUB_OUTPUT
+                   fi
+                   if [[ '${{ inputs.container }}' != 'all' ]]; then
+                       echo 'container=["${{ inputs.container }}"]' >> $GITHUB_OUTPUT
+                   else
+                       containers=$(find test/container -name 'Dockerfile-*' | cut -d\- -f2 \
+                           | tr '[:upper:]' '[:lower:]' | sed -z 's/\n/","/g')
+                       echo "container=[\"${containers%??}]" >> $GITHUB_OUTPUT
+                   fi
+                   if [[ '${{ toJson(fromJson(inputs.test)) }}' != '[]' ]]; then
+                       echo 'tests=${{ inputs.test }}' >> $GITHUB_OUTPUT
+                   else
+                       tests=$(find test -type d -a -name 'TEST-*' | cut -d\- -f2 | sed -z 's/\n/","/g')
+                       echo "tests=[\"${tests%??}]" >> $GITHUB_OUTPUT
+                   fi
     test:
         needs: matrix
         runs-on: ubuntu-24.04
@@ -72,11 +84,11 @@ jobs:
             fail-fast: false
         container:
             image: ${{ fromJSON(needs.matrix.outputs.registry) }}/${{ matrix.container }}
-            options: "--privileged -v /dev:/dev"
+            options: '--privileged -v /dev:/dev'
         steps:
-            - name: "Checkout Repository"
+            - name: 'Checkout Repository'
               uses: actions/checkout@v7
               with:
                   fetch-depth: 0
-            - name: "${{ matrix.container }} ${{ matrix.test }}"
-              run: ./test/test-container.sh "TEST-${{ matrix.test }}" ${{ matrix.test }}
+            - name: '${{ matrix.container }} ${{ matrix.test }}'
+              run: ./test/test-container.sh 'TEST-${{ matrix.test }}' ${{ matrix.test }}

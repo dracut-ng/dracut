@@ -41,15 +41,15 @@ jobs:
                     - opensuse:latest
                     - gentoo:latest
                 test:
-                    - "50"
-                    - "60"
+                    - '50'
+                    - '60'
         container:
             image: ghcr.io/dracut-ng/${{ matrix.container }}
             options: '--device=/dev/kvm --privileged'
         steps:
-            - name: "Checkout Repository"
+            - name: 'Checkout Repository'
               uses: actions/checkout@v7
-            - name: "${{ matrix.container }} TEST-${{ matrix.test }}"
+            - name: '${{ matrix.container }} TEST-${{ matrix.test }}'
               run: >
                 USE_NETWORK=${{ matrix.network }} CONFIGURE_ARG='--enable-network-legacy'
-                ./test/test-container.sh "TEST-${{ matrix.test }}" ${{ matrix.test }}
+                ./test/test-container.sh 'TEST-${{ matrix.test }}' ${{ matrix.test }}

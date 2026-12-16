@@ -1,6 +1,7 @@
 **/*.[0-9]
 *.o
 .idea/
+__pycache__/
 /*.rpm
 /*.sign
 /.buildpath

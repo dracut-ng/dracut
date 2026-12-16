@@ -57,7 +57,7 @@ run_client() {
         -netdev dgram,id=lan1,local.type=inet,local.host=localhost,local.port=60713,remote.type=inet,remote.host=localhost,remote.port=60712 \
         -append "$TEST_KERNEL_CMDLINE rw rd.auto $*" \
         -initrd "$TESTDIR"/initramfs.testing
-    if ! test_marker_check iscsi-OK; then
+    if ! test_marker_check; then
         client_test_end "FAILED - BAD EXIT"
         return 1
     fi
@@ -116,9 +116,6 @@ test_run() {
         return 1
     fi
     do_test_run
-    ret=$?
-    stop_server
-    return $ret
 }
 
 test_check() {
@@ -127,11 +124,7 @@ test_check() {
 
 make_client_rootfs() {
     rm -rf -- "$TESTDIR"/overlay
-    build_client_rootfs "$TESTDIR/overlay/source"
-    inst_multiple ip grep setsid
-    mkdir -p -- "$TESTDIR"/overlay/source/var/lib/nfs/rpc_pipefs
-    inst_init ./client-init.sh "$TESTDIR"/overlay/source
-
+    build_client_rootfs "$TESTDIR/overlay/source" ./assertion.sh
     build_ext4_image "$TESTDIR/overlay/source" "$TESTDIR"/singleroot.img singleroot
 
     # create an initramfs that will create the target root filesystem.

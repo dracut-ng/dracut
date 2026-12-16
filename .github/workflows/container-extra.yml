@@ -97,15 +97,19 @@ jobs:
               with:
                   file: test/container/${{ matrix.config.dockerfile }}
                   tags: ghcr.io/${{env.repository_owner}}/${{ matrix.config.tag }}-${{ matrix.architecture.tag }}
-                  push: ${{ github.event_name == 'push' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
+                  push: >-
+                      ${{ github.event_name == 'push' || github.event_name == 'schedule'
+                      || github.event_name == 'workflow_dispatch' }}
                   platforms: ${{ matrix.architecture.platform }}
                   build-args: |
                       DISTRIBUTION=${{ matrix.config.tag }}
                       REGISTRY=${{ matrix.config.registry }}
                       OPTION=${{ matrix.config.option }}
             - name: Create and Push Multi-Arch Manifest
-              if: github.event_name == 'push' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+              if: >-
+                  github.event_name == 'push' || github.event_name == 'schedule'
+                  || github.event_name == 'workflow_dispatch'
               run: |
-                  tag="ghcr.io/${{env.repository_owner}}/${{ matrix.config.tag }}"
+                  tag='ghcr.io/${{env.repository_owner}}/${{ matrix.config.tag }}'
                   images="$(printf "${tag}-%s " ${{ join(matrix.config.platforms, ' ') }})"
                   docker buildx imagetools create -t ${tag} ${images}

@@ -1,0 +1,22 @@
+# Configuration for the Python linters (see the lint-python jobs in
+# .github/workflows/lint.yml)
+#
+# Target Python 3.10, the oldest version that all linters support (mypy
+# needs 3.10 or later). black and ruff derive their target version from
+# requires-python, but mypy and pylint need it to be set explicitly.
+
+[project]
+requires-python = ">=3.10"
+
+[tool.black]
+skip-magic-trailing-comma = true
+
+[tool.isort]
+profile = "black"
+
+[tool.mypy]
+python_version = "3.10"
+strict = true
+
+[tool.pylint.main]
+py-version = "3.10"

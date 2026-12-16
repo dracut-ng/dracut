@@ -53,7 +53,7 @@ find_initrd_for_kernel_version() {
 extract_initrd() {
     local initrd="$1"
     if command -v 3cpio > /dev/null; then
-        3cpio --extract "$initrd"
+        3cpio --extract --force "$initrd"
     else
         dracut-extractinitrd "$initrd"
     fi
@@ -68,6 +68,9 @@ if [ -n "${INITRD_IMG-}" ]; then
         echo "INITRD_IMG=${INITRD_IMG} is not readable!"
         exit 1
     fi
+elif [ -r /sys/firmware/initrd ]; then
+    # the kernel retained the initramfs it was booted with (retain_initrd)
+    IMG=/sys/firmware/initrd
 else
     IMG=$(find_initrd_for_kernel_version "$KERNEL_VERSION")
     if [ -z "$IMG" ]; then

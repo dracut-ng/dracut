@@ -326,6 +326,16 @@ removed if **rd.hostonly** is passed on the kernel command line.
 
 -o:: optional, a missing file does not lead to an error.
 
+==== inst_list [-o] <list>
+
+installs the files of a whitespace separated list, such as **install_items**.
+A backslash escapes the character after it, so _/path/a\ b_ is one file with
+a space in its name. Shell wildcards in the items are expanded.
+
+options:
+
+-o:: optional, a missing file does not lead to an error.
+
 ==== inst_hook <hookdir> <prio> <src>
 
 installs an executable/script <src> in the dracut hook <hookdir> with priority

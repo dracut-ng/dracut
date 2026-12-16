@@ -33,6 +33,7 @@ jobs:
                       tag: arm
                       timeout: 60
                 container:
+                    - alpine:edge
                     - arch:latest
                     - debian:latest
                     - debian:sid
@@ -42,30 +43,40 @@ jobs:
                     - ubuntu:devel
                     - ubuntu:rolling
                 test:
-                    - "31"
-                    - "60"
-                    - "61"
+                    - '31'
+                    - '60'
+                    - '61'
+                    - '73'
                 exclude:
+                    # JavaScript actions are not supported in alpine containers on arm
+                    - container: alpine:edge
+                      architecture: {runner: 'ubuntu-24.04-arm', tag: 'arm'}
+                    # alpine container does not have nfs-utils
+                    - container: alpine:edge
+                      test: '60'
+                    # alpine container does not have systemd
+                    - container: alpine:edge
+                      test: '61'
                     # arch container does not support arm
                     - container: arch:latest
                       architecture: {runner: 'ubuntu-24.04-arm', tag: 'arm'}
                     # https://github.com/dracut-ng/dracut/issues/2541
                     - container: debian:latest
-                      test: "61"
+                      test: '61'
                     - container: debian:sid
-                      test: "61"
+                      test: '61'
                     - container: ubuntu:devel
-                      test: "61"
+                      test: '61'
                     - container: ubuntu:rolling
-                      test: "61"
+                      test: '61'
                     # https://github.com/dracut-ng/dracut/issues/2522
                     - container: fedora:rawhide
-                      test: "60"
+                      test: '60'
         container:
             image: ghcr.io/dracut-ng/${{ matrix.container }}
             options: '--device=/dev/kvm --privileged'
         steps:
-            - name: "Checkout Repository"
+            - name: 'Checkout Repository'
               uses: actions/checkout@v7
-            - name: "${{ matrix.container }} TEST-${{ matrix.test }}"
-              run: ./test/test-container.sh "TEST-${{ matrix.test }}" ${{ matrix.test }}
+            - name: '${{ matrix.container }} TEST-${{ matrix.test }}'
+              run: ./test/test-container.sh 'TEST-${{ matrix.test }}' ${{ matrix.test }}

@@ -82,6 +82,23 @@ quote_args() {
     echo "${args[*]}"
 }
 
+# Install poweroff into $initdir. Some distributions ship poweroff in a
+# separate package (e.g. systemd-sysvcompat on Arch Linux). The test scripts
+# only call "poweroff -f", which systemctl handles without contacting PID 1,
+# so fall back to a poweroff symlink to systemctl.
+inst_poweroff() {
+    local _systemctl
+    if find_binary poweroff > /dev/null; then
+        inst_multiple poweroff
+    elif _systemctl=$(find_binary systemctl); then
+        inst_multiple systemctl
+        ln -sfn "$_systemctl" "$initdir/usr/sbin/poweroff"
+    else
+        echo "Could not find poweroff or systemctl to provide it" >&2
+        return 1
+    fi
+}
+
 # Create the base for a trivial root file system
 build_rootfs_base() {
     local rootdir="$1"
@@ -107,6 +124,9 @@ build_rootfs_base() {
     # variables for inst* functions
     export DRACUT_NO_XATTR=1
     initdir="$rootdir"
+
+    # test-init.sh and the server-init.sh scripts power off the VM
+    inst_poweroff
 }
 
 # Expects dracut-functions.sh being sourced and configured
@@ -160,14 +180,15 @@ build_client_rootfs() {
         ln -sfn ../lib/systemd/systemd "${rootdir}/sbin/init"
     else
         inst_script "$PKGLIBDIR/modules.d/70test-root/test-init.sh" /sbin/init
-        inst poweroff
     fi
 
     if [[ -n $assertion_file ]]; then
         inst_script "$assertion_file" /assertion.sh
         binaries=$(sed -n "s/^# required binaries: \(.*\)/\1/p" "$assertion_file")
-        # shellcheck disable=SC2086
-        inst_multiple $binaries
+        if [[ -n $binaries ]]; then
+            # shellcheck disable=SC2086
+            inst_multiple $binaries
+        fi
     fi
 
     if command -v hardlink > /dev/null; then
@@ -273,18 +294,28 @@ start_webserver() {
 
 # Stop HTTP/HTTPS server that was started by start_webserver
 stop_webserver() {
-    if [[ -s "$TESTDIR/webserver.pid" ]]; then
-        pid=$(cat "$TESTDIR/webserver.pid")
-        echo "Stopping web server (pid $pid)..." >&2
-        kill "$pid"
-        rm "$TESTDIR/webserver.pid"
-    fi
+    stop_server "$TESTDIR/webserver.pid" "web server"
 }
 
+# Stop a server process from a given PID file.
+# If a name is specified, log that the server is stopped.
 stop_server() {
-    if [[ -s $TESTDIR/server.pid ]]; then
-        kill -TERM "$(cat "$TESTDIR"/server.pid)"
-        rm -f -- "$TESTDIR"/server.pid
+    local pidfile="${1-$TESTDIR/server.pid}"
+    local name="${2-}"
+
+    if [[ -s $pidfile ]]; then
+        local pid
+        pid=$(cat "$pidfile")
+        if [[ "$name" ]]; then
+            echo "Stopping $name (pid $pid)..." >&2
+        fi
+        if ! kill "$pid" 2> /dev/null; then
+            if kill -0 "$pid" 2> /dev/null; then
+                echo "Error: kill failed and process $pid is still running" >&2
+                return 1
+            fi
+        fi
+        rm -f -- "$pidfile"
     fi
 }
 
@@ -501,19 +532,26 @@ while (($# > 0)); do
                 echo -e "TEST: $TEST_DESCRIPTION " "$COLOR_SUCCESS" "[STARTED]" "$COLOR_NORMAL"
             fi
             trap print_test_result ERR
+            # Call test_cleanup on failure too, to stop servers started by
+            # test_setup or test_run. Keep $TESTDIR for debugging by not
+            # calling test_common_cleanup on failure.
             if [[ ${V-} == "1" || ${V-} == "2" ]]; then
                 tee_command="tee"
                 set -o pipefail
                 (
+                    trap test_cleanup EXIT
                     test_setup
                     test_run
+                    trap - EXIT
                     test_cleanup
                     test_common_cleanup
                 ) 2>&1 | "$tee_command" "test${TEST_RUN_ID:+-$TEST_RUN_ID}.log"
             else
                 (
+                    trap test_cleanup EXIT
                     test_setup
                     test_run
+                    trap - EXIT
                     test_cleanup
                     test_common_cleanup
                 ) > test${TEST_RUN_ID:+-$TEST_RUN_ID}.log 2>&1

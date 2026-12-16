@@ -160,8 +160,26 @@ getargbool 0 rd.udev.log_level=debug -d rd.udev.log-priority=debug -d rd.udev.de
 mkdir -p /etc/udev
 echo "udev_log=${UDEV_LOG}" >> /etc/udev/udev.conf
 
+wait_for_udevd() {
+    local i=0
+    case "$(udevadm control --help 2>&1)" in
+        *--ping*) ;;
+        *) return 0 ;;
+    esac
+    while ! udevadm control --ping > /dev/null 2>&1; do
+        if [ "$i" -ge 200 ]; then
+            warn "systemd-udevd did not respond within 20 seconds"
+            return 1
+        fi
+        sleep 0.1
+        i=$((i + 1))
+    done
+}
+
 # start up udev and trigger cold plugs
 "$systemdutildir"/systemd-udevd --daemon --resolve-names=never
+
+wait_for_udevd
 
 UDEV_QUEUE_EMPTY="udevadm settle --timeout=0"
 

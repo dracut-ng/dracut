@@ -121,6 +121,11 @@ Specify a space-separated list of directories where to look for libraries.
 
 *install_items+=*" __<file>__[ __<file>__ ...] "::
 Specify additional files to include in the initramfs, separated by spaces.
+To include a file with a space in its name, escape the space with a backslash:
++
+----
+install_items+=" /usr/lib/firmware/brcm/brcmfmac4364-pcie.Apple\ Inc.-MacBookPro15,1.txt "
+----
 
 *remove_items+=*" __<file/dir>__[ __<file/dir>__ ...] "::
 Specify additional files or directories to remove from the generated initramfs,
@@ -132,7 +137,8 @@ Using this option is not recommended and is at your own risk.
 
 *install_optional_items+=*" __<file>__[ __<file>__ ...] "::
 Specify additional files to include in the initramfs, separated by spaces,
-if they exist.
+if they exist. To include a file with a space in its name, escape the space with
+a backslash, as shown for *install_items*.
 
 *compress=*"__{cat|bzip2|lzma|xz|gzip|lzop|lz4|zstd|<compressor [args ...]>}__"::
 Compress the generated initramfs using the passed compression program.
@@ -291,7 +297,7 @@ Directory to search for ACPI tables if acpi_override= is set to yes.
 *early_microcode=*"{yes|no}"::
 Combine early microcode with ramdisk (default=yes).
 
-*stdloglvl*="__\{0-6\}__"::
+*stdloglvl=*"__\{0-6\}__"::
 Specify logging level for standard error (default=3).
 +
 .Logging Levels
@@ -306,7 +312,7 @@ Specify logging level for standard error (default=3).
 | 6 | trace info (and even more)
 |===
 
-*sysloglvl*="__\{0-6\}__"::
+*sysloglvl=*"__\{0-6\}__"::
 Specify logging level for syslog (default=0).
 
 *fileloglvl=*"__\{0-6\}__"::
@@ -415,7 +421,7 @@ Defaults to _initramfs-$\{kernel\}.img_.
 Let kernel-install create a rescue image (default=no).
 This configuration option applies only to kernel-install.
 
-*nvmf_nbft_mode*="__{match|nbft|static}__"::
+*nvmf_nbft_mode=*"__{match|nbft|static}__"::
 For systems that use the ++nvmf++ module for booting from NVMe over Fabrics
 (NVMeoF), specify how to set command line options for NVMe subsystems that are
 listed in the NVMe Boot Firmware Table (NBFT). This option only has an effect

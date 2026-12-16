@@ -60,6 +60,7 @@ emerge --quiet --deep --autounmask-continue=y --with-bdeps=n --noreplace \
     net-misc/dhcp \
     net-wireless/bluez \
     sys-apps/busybox \
+    sys-apps/kexec-tools \
     sys-apps/nvme-cli \
     sys-block/nbd \
     sys-block/open-iscsi \

@@ -40,7 +40,7 @@ ECRYPTFS_EXTRA_MOUNT_OPTS: extra mount options for the eCryptfs filesystem (the 
 
 # Example of the configuration file:
 ----------- '/etc/sysconfig/ecryptfs' (with default values) -----------
-ECRYPTFS_KEY="/etc/keys/ecryptfs-trusted.blob"
+ECRYPTFSKEY="/etc/keys/ecryptfs-trusted.blob"
 ECRYPTFSSRCDIR="/secret"
 ECRYPTFSDSTDIR="${ECRYPTFSSRCDIR}"
 ECRYPTFS_EXTRA_MOUNT_OPTS=""

@@ -1538,8 +1538,7 @@ dracut_module_included() {
 dracut_module_path() {
     local _dir
 
-    # shellcheck disable=SC2231
-    for _dir in "${dracutbasedir}"/modules.d/??${1}; do
+    for _dir in "${dracutbasedir}"/modules.d/??"${1}"; do
         echo "$_dir"
         return 0
     done
@@ -1606,12 +1605,6 @@ dracut_instmods() {
 # shellcheck disable=SC2317,SC2329
 inst_library() {
     inst "$@"
-}
-
-# empty function for compatibility
-# shellcheck disable=SC2317,SC2329
-inst_fsck_help() {
-    :
 }
 
 # shellcheck disable=SC2317,SC2329
@@ -2728,11 +2721,8 @@ if [[ $kernel_only != yes ]]; then
     mkdir -p "${initdir}/etc/cmdline.d"
     mkdir -m 0755 -p "${initdir}"/var/lib/dracut/hooks
 
-    # FIXME: handle legacy item split
-    # shellcheck disable=SC2068
-    ((${#install_items[@]} > 0)) && inst_multiple ${install_items[@]}
-    # shellcheck disable=SC2068
-    ((${#install_optional_items[@]} > 0)) && inst_multiple -o ${install_optional_items[@]}
+    inst_list "${install_items[*]-}"
+    inst_list -o "${install_optional_items[*]-}"
 
     for _d in $hookdirs; do
         # shellcheck disable=SC2174

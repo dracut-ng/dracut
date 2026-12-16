@@ -206,8 +206,6 @@ test_run() {
 
     test_nfsv3
     test_nfsv4
-
-    stop_server
 }
 
 make_server_rootfs() {
@@ -233,6 +231,10 @@ make_server_rootfs() {
     rm -rf "$TESTDIR"/server/overlay/dracut.*
 
     export initdir=$TESTDIR/server-rootfs
+    # dnsmasq runs as root:root (see dnsmasq.conf). Only the systemd module adds
+    # the root group, so add the root user and group if they are missing.
+    grep -qs '^root:' "$initdir"/etc/passwd || echo "root:x:0:0:root:/root:/bin/sh" >> "$initdir"/etc/passwd
+    grep -qs '^root:' "$initdir"/etc/group || echo "root:x:0:" >> "$initdir"/etc/group
     mkdir -p "$initdir"/var/lib/rpcbind "$initdir"/var/lib/nfs/{v4recovery,rpc_pipefs}
     : > "$initdir"/var/lib/nfs/rmtab
     chmod 777 "$initdir"/var/lib/{nfs/rmtab,rpcbind}

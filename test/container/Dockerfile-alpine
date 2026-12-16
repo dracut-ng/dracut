@@ -30,6 +30,8 @@ RUN apk add --no-cache \
     dnsmasq \
     dracut-tests \
     efistub \
+    kexec-tools \
+    nfs-utils \
     tcpdump \
     ukify
 

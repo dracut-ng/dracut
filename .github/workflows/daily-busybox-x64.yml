@@ -35,16 +35,18 @@ jobs:
                     - '14'
                     - '15'
                     - '20'
+                    - '21'
                     - '22'
                     - '30'
                     - '50'
                     - '80'
-                    - '81'
+                    - '82'
+                    - '83'
         container:
             image: ghcr.io/dracut-ng/${{ matrix.container }}
             options: '--device=/dev/kvm --privileged'
         steps:
-            - name: "Checkout Repository"
+            - name: 'Checkout Repository'
               uses: actions/checkout@v7
-            - name: "TEST-${{ matrix.test }}"
-              run: ./test/test-container.sh "TEST-${{ matrix.test }}" ${{ matrix.test }}
+            - name: 'TEST-${{ matrix.test }}'
+              run: ./test/test-container.sh 'TEST-${{ matrix.test }}' ${{ matrix.test }}

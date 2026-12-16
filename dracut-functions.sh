@@ -58,8 +58,9 @@ is_elf() {
     [[ $(head -c 4 "$1") == $'\x7fELF' ]]
 }
 
-# find a binary.  If we were not passed the full path directly,
-# search in the usual places to find the binary.
+# Find a binary to be installed into the initrd. If we were not passed the full
+# path directly, search in the usual places to find the binary
+# (DRACUT_INSTALL_PATH if set, otherwise PATH).
 find_binary() {
     local _delim
     local _path
@@ -94,49 +95,12 @@ find_binary() {
             printf "%s\n" "${_path}"
             return 0
         fi
-    done <<< "${PATH}:"
-
-    [[ -n ${dracutsysrootdir-} ]] && return 1
-    type -P "${1##*/}"
+    done <<< "${DRACUT_INSTALL_PATH-${PATH}}:"
+    return 1
 }
 
 ldconfig_paths() {
     $DRACUT_LDCONFIG ${dracutsysrootdir:+-r ${dracutsysrootdir} -f /etc/ld.so.conf} -pN 2> /dev/null | grep -E -v '/(lib|lib64|usr/lib|usr/lib64)/[^/]*$' | sed -n 's,.* => \(.*\)/.*,\1,p' | sort -u
-}
-
-# Version comparison function.  Assumes Linux style version scheme.
-# $1 = version a
-# $2 = comparison op (gt, ge, eq, le, lt, ne)
-# $3 = version b
-vercmp() {
-    local _n1
-    read -r -a _n1 <<< "${1//./ }"
-    local _op=$2
-    local _n2
-    read -r -a _n2 <<< "${3//./ }"
-    local _i _res
-
-    for ((_i = 0; ; _i++)); do
-        if [[ ! ${_n1[_i]}${_n2[_i]} ]]; then
-            _res=0
-        elif ((${_n1[_i]:-0} > ${_n2[_i]:-0})); then
-            _res=1
-        elif ((${_n1[_i]:-0} < ${_n2[_i]:-0})); then
-            _res=2
-        else
-            continue
-        fi
-        break
-    done
-
-    case $_op in
-        gt) ((_res == 1)) ;;
-        ge) ((_res != 2)) ;;
-        eq) ((_res == 0)) ;;
-        le) ((_res != 1)) ;;
-        lt) ((_res == 2)) ;;
-        ne) ((_res != 0)) ;;
-    esac
 }
 
 # Create all subdirectories for given path without creating the last element.
@@ -737,20 +701,28 @@ fs_get_option() {
     done
 }
 
+# check_kernel_config <option> [<kernel version>]
+# Check if the kernel config option is set. The kernel version defaults to
+# $kernel, which must be set then. Returns true if no kernel config file is
+# found.
 check_kernel_config() {
     local _config_opt="$1"
-    local _config_file
+    local _kver="${2-}"
+    local _config _config_file=""
 
-    # If $no_kernel is set, $kernel will point to the running kernel.
-    # Avoid reading the current kernel config by mistake.
-    [[ $no_kernel == yes ]] && return 0
+    if [[ -z $_kver ]]; then
+        # If $no_kernel is set, $kernel will point to the running kernel.
+        # Avoid reading the current kernel config by mistake.
+        [[ ${no_kernel-} == yes ]] && return 0
+        _kver="${kernel:?check_kernel_config: no kernel version given and \$kernel is not set}"
+    fi
 
     local _config_paths=(
-        "/lib/modules/$kernel/config"
-        "/lib/modules/$kernel/build/.config"
-        "/lib/modules/$kernel/source/.config"
-        "/usr/src/linux-$kernel/.config"
-        "/boot/config-$kernel"
+        "/lib/modules/$_kver/config"
+        "/lib/modules/$_kver/build/.config"
+        "/lib/modules/$_kver/source/.config"
+        "/usr/src/linux-$_kver/.config"
+        "/boot/config-$_kver"
     )
 
     for _config in "${_config_paths[@]}"; do
@@ -1200,6 +1172,32 @@ inst_multiple() {
         derror FAILED: "$DRACUT_INSTALL" ${dracutsysrootdir:+-r "$dracutsysrootdir"} ${dstdir:+-D "$dstdir"} -a ${loginstall:+-L "$loginstall"} ${_resolve_deps:+-l} ${DRACUT_FIPS_MODE:+-f} ${_hostonly_install:+-H} "$@"
         return $_ret
     fi
+}
+
+# inst_list [-o] <list>
+# Install the files of a whitespace separated list, such as install_items.
+# A backslash escapes the character after it, so "/path/a\ b" is one file
+# with a space in its name. Shell wildcards in the items are expanded.
+# With -o, missing files are not an error.
+inst_list() {
+    local _item _optional
+    local -a _items=() _files=()
+    if [[ $1 == "-o" ]]; then
+        _optional=-o
+        shift
+    fi
+    # read without -r removes the escaping backslashes
+    # shellcheck disable=SC2162
+    read -d '' -a _items <<< "$*"
+    local IFS=
+    for _item in "${_items[@]}"; do
+        # Expand wildcards, but do not split the item again
+        # shellcheck disable=SC2206
+        _files+=($_item)
+    done
+    IFS=$' \t\n'
+    ((${#_files[@]} > 0)) || return 0
+    inst_multiple ${_optional:+"$_optional"} "${_files[@]}"
 }
 
 # install function specialized for hooks

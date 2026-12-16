@@ -100,6 +100,12 @@ install() {
             [[ $_mapper == \#* ]] && continue
             [[ $_dev ]] || continue
 
+            # strip quotes around the value of a tag, e.g. UUID="..."
+            if [[ $_dev == *=\"*\" ]] || [[ $_dev == *=\'*\' ]]; then
+                _dev_value=${_dev#*=}
+                _dev="${_dev%%=*}=${_dev_value:1:-1}"
+            fi
+
             [[ $_dev == PARTUUID=* ]] \
                 && _dev="/dev/disk/by-partuuid/${_dev#PARTUUID=}"
 
