@@ -25,6 +25,7 @@ RUN zypper --non-interactive install --no-recommends \
     diffutils \
     dnsmasq \
     distribution-gpg-keys \
+    dosfstools \
     e2fsprogs \
     gcc \
     git \
@@ -43,6 +44,7 @@ RUN zypper --non-interactive install --no-recommends \
     lvm2 \
     make \
     mdadm \
+    mtools \
     nbd \
     NetworkManager \
     nfs-kernel-server \

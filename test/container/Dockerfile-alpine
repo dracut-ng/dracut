@@ -28,10 +28,13 @@ RUN apk add --no-cache \
     cargo \
     curl \
     dnsmasq \
+    dosfstools \
     dracut-tests \
     efistub \
     kexec-tools \
+    mtools \
     nfs-utils \
+    sfdisk \
     tcpdump \
     ukify
 

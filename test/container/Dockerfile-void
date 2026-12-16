@@ -36,6 +36,7 @@ RUN xbps-install -Syu xbps && xbps-install -yu \
     dhclient \
     dhcp \
     dnsmasq \
+    dosfstools \
     e2fsprogs \
     edk2-ovmf \
     elfutils \
@@ -57,6 +58,7 @@ RUN xbps-install -Syu xbps && xbps-install -yu \
     lzop \
     make \
     mdadm \
+    mtools \
     nbd \
     ndctl \
     NetworkManager \
