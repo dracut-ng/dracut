@@ -199,10 +199,6 @@ jobs:
                     - '31'
                     - '60'
                     - '61'
-                exclude:
-                    # https://github.com/dracut-ng/dracut/issues/2541
-                    - container: ubuntu:rolling
-                      test: '61'
         container:
             image: ghcr.io/dracut-ng/${{ matrix.container }}
             options: '--device=/dev/kvm'
