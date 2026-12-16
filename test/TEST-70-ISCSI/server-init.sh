@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 
-# required binaries: dnsmasq ip mount pidof sleep tgtadm tgtd
+# required binaries: dnsmasq grep ip mount pidof sleep tgtadm tgtd
 
 export PATH=/usr/sbin:/usr/bin:/sbin:/bin
 
@@ -17,6 +17,13 @@ _poweroff() {
 }
 
 trap _poweroff EXIT
+
+# switch_root from busybox does not move /proc, /sys and /dev to the new root
+[ -e /proc/self/mounts ] || mount -t proc -o nosuid,noexec,nodev proc /proc
+grep -q '^sysfs /sys sysfs' /proc/self/mounts \
+    || mount -t sysfs -o nosuid,noexec,nodev sysfs /sys
+grep -q '^devtmpfs /dev devtmpfs' /proc/self/mounts \
+    || mount -t devtmpfs -o mode=755,noexec,nosuid,strictatime devtmpfs /dev
 
 exec < /dev/console > /dev/console 2>&1
 set -x
