@@ -2013,7 +2013,7 @@ dracut_kernel_post() {
             done
         fi
 
-        if [[ ${DRACUT_ARCH} == arm64 ]]; then
+        if [[ ${DRACUT_ARCH} == aarch64 ]]; then
             ddebug "Removing AMDGPU firmware unused by AArch64 systems ..."
             for _amdgpu_prefix in ${_mobile_prefix}; do
                 rm -f "${_amdgpu_prefix}"*
