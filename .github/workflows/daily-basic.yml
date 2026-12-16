@@ -63,9 +63,6 @@ jobs:
                     # https://github.com/void-linux/void-packages/issues/62317
                     - container: void:latest
                       test: '15'
-                    # kexec-tools cannot load the UKI kernel image of kernel-uki-dtbloader
-                    - container: fedora:dtbloader-latest
-                      test: '16'
                     # no UEFI firmware for arm64 in run-qemu, which kexec needs
                     - container: gentoo:latest
                       architecture: {runner: 'ubuntu-24.04-arm', tag: 'arm'}
