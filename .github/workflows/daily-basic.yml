@@ -41,7 +41,6 @@ jobs:
                     - fedora:rawhide
                     - gentoo:latest
                     - opensuse:latest
-                    - ubuntu:devel
                     - ubuntu:rolling
                     - void:latest
                 test:
@@ -107,7 +106,6 @@ jobs:
                     - fedora:rawhide
                     - gentoo:latest
                     - opensuse:latest
-                    - ubuntu:devel
                     - ubuntu:rolling
                     - void:latest
                 test:
@@ -117,9 +115,6 @@ jobs:
                 exclude:
                     # cpio is not installed on Debian/Ubuntu
                     - container: debian:sid
-                      test: '83'
-                    # cpio is not installed on Debian/Ubuntu
-                    - container: ubuntu:devel
                       test: '83'
                     # cpio is not installed on Debian/Ubuntu
                     - container: ubuntu:rolling
