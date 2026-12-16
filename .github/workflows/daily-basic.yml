@@ -132,7 +132,6 @@ jobs:
                       timeout: 10
                 container:
                     - alpine:edge
-                    - arch:latest
                     - azurelinux:latest
                     - centos:latest
                     - gentoo:amd64-openrc

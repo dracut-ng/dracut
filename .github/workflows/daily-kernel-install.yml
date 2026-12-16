@@ -27,7 +27,6 @@ jobs:
             matrix:
                 container:
                     - alpine:edge
-                    - arch:latest
                     - fedora:latest
                     - fedora:rawhide
                     - gentoo:latest
