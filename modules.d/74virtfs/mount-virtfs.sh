@@ -66,7 +66,7 @@ mount_root() {
 
 }
 
-if [ -n "$root" ] && [ -z "${root%%virtfs:*}" ]; then
+if [ "${fstype}" = "9p" ] || { [ -n "$root" ] && [ -z "${root%%virtfs:*}" ]; }; then
     mount_root
 fi
 :
