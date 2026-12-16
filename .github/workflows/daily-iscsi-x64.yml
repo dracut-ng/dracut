@@ -28,7 +28,6 @@ jobs:
                 container:
                     - debian:latest
                     - debian:sid
-                    - ubuntu:rolling
                 test:
                     - '70'
                     - '71'

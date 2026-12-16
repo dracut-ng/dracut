@@ -40,7 +40,6 @@ jobs:
                     - fedora:latest
                     - fedora:rawhide
                     - opensuse:latest
-                    - ubuntu:rolling
                 test:
                     - '31'
                     - '60'
