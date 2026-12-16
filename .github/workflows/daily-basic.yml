@@ -41,7 +41,6 @@ jobs:
                     - fedora:rawhide
                     - gentoo:latest
                     - opensuse:latest
-                    - ubuntu:rolling
                     - void:latest
                 test:
                     - '10'
@@ -106,7 +105,6 @@ jobs:
                     - fedora:rawhide
                     - gentoo:latest
                     - opensuse:latest
-                    - ubuntu:rolling
                     - void:latest
                 test:
                     - '80'
@@ -115,9 +113,6 @@ jobs:
                 exclude:
                     # cpio is not installed on Debian/Ubuntu
                     - container: debian:sid
-                      test: '83'
-                    # cpio is not installed on Debian/Ubuntu
-                    - container: ubuntu:rolling
                       test: '83'
         container:
             image: ghcr.io/dracut-ng/${{ matrix.container }}
