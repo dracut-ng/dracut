@@ -56,6 +56,9 @@ while read -r dev _ fstype opts rest || [ -n "$dev" ]; do
     echo "nfs-OK $dev $fstype $opts" | dd oflag=direct of=/dev/disk/by-id/scsi-0QEMU_QEMU_HARDDISK_marker status=none
     break
 done < /proc/mounts
+if [ "$fstype" != "nfs" ] && [ "$fstype" != "nfs4" ]; then
+    echo "nfs-FAIL" | dd oflag=direct of=/dev/disk/by-id/scsi-0QEMU_QEMU_HARDDISK_marker status=none
+fi
 
 # fail the test if rd.overlay did not work as expected
 if grep -qF 'rd.overlay' /proc/cmdline; then
@@ -64,12 +67,7 @@ if grep -qF 'rd.overlay' /proc/cmdline; then
     fi
 fi
 
-if [ "$fstype" = "nfs" ] || [ "$fstype" = "nfs4" ]; then
-    test_fetching_file_from_nfs "$dev"
-else
-    echo nfsfetch-BYPASS fstype="${fstype}"
-    echo "nfsfetch-OK" | dd oflag=direct of=/dev/disk/by-id/scsi-0QEMU_QEMU_HARDDISK_marker2 status=none
-fi
+test_fetching_file_from_nfs "$dev"
 
 : > /dev/watchdog
 
