@@ -46,14 +46,12 @@ client_test() {
     local cmdline="$3"
     local server="$4"
     local check_opt="$5"
-    local nfsinfo opts found expected
 
     client_test_start "$test_name"
 
     # Need this so kvm-qemu will boot (needs non-/dev/zero local disk)
     declare -a disk_args=()
     qemu_add_drive disk_args "$TESTDIR"/marker.img marker 1
-    qemu_add_drive disk_args "$TESTDIR"/marker2.img marker2 1
 
     # The rd.driver.pre=nfsv3 kernel command line option is a temporary
     # workaround to fix a kernel bug: nfsv3 is needed by NFSv4 tests until
@@ -64,54 +62,11 @@ client_test() {
         "${disk_args[@]}" \
         -device virtio-net-pci,netdev=lan0,mac="$mac" \
         -netdev dgram,id=lan0,local.type=inet,local.host=localhost,local.port=60601,remote.type=inet,remote.host=localhost,remote.port=60600 \
-        -append "$TEST_KERNEL_CMDLINE $cmdline ro rd.driver.pre=nfsv3" \
+        -append "$TEST_KERNEL_CMDLINE $cmdline ro rd.driver.pre=nfsv3 test.server=$server test.opts=$check_opt" \
         -initrd "$TESTDIR"/initramfs.testing
 
-    if ! test_marker_check nfs-OK; then
+    if ! test_marker_check; then
         client_test_end "FAILED - MISSING MARKER"
-        return 1
-    fi
-
-    # nfsinfo=( server:/path nfs{,4} options )
-    read -r -a nfsinfo < <(awk '{print $2, $3, $4; exit}' "$TESTDIR"/marker.img)
-
-    if [[ ${nfsinfo[0]%%:*} != "$server" ]]; then
-        echo "CLIENT TEST INFO: got server: ${nfsinfo[0]%%:*}"
-        echo "CLIENT TEST INFO: expected server: $server"
-        client_test_end "FAILED - WRONG SERVER"
-        return 1
-    fi
-
-    found=0
-    expected=1
-    if [[ ${check_opt:0:1} == '-' ]]; then
-        expected=0
-        check_opt=${check_opt:1}
-    fi
-
-    opts=${nfsinfo[2]},
-    while [[ $opts ]]; do
-        if [[ ${opts%%,*} == "$check_opt" ]]; then
-            found=1
-            break
-        fi
-        opts=${opts#*,}
-    done
-
-    if [[ $found -ne $expected ]]; then
-        echo "CLIENT TEST INFO: got options: ${nfsinfo[2]%%:*}"
-        if [[ $expected -eq 0 ]]; then
-            echo "CLIENT TEST INFO: did not expect: $check_opt"
-            client_test_end "FAILED - UNEXPECTED OPTION"
-        else
-            echo "CLIENT TEST INFO: missing: $check_opt"
-            client_test_end "FAILED - MISSING OPTION"
-        fi
-        return 1
-    fi
-
-    if ! test_marker_check nfsfetch-OK marker2.img; then
-        client_test_end "FAILED - NFS FETCH FAILED"
         return 1
     fi
 
