@@ -7,8 +7,7 @@ set -eu
 TEST_DESCRIPTION="root filesystem on NFS with $USE_NETWORK"
 
 test_check() {
-    # curl needed for url-lib
-    require_binaries_for_test curl dnsmasq exportfs nfsdcld rpc.idmapd rpc.mountd rpc.nfsd rpcbind tcpdump
+    require_binaries_for_test dnsmasq exportfs nfsdcld rpc.idmapd rpc.mountd rpc.nfsd rpcbind tcpdump
 }
 
 # Uncomment this to debug failures
@@ -166,8 +165,8 @@ test_run() {
 make_server_rootfs() {
     call_dracut --tmpdir "$TESTDIR" \
         --add-confdir test-root \
-        -a "$USE_NETWORK url-lib nfs" \
-        -I "ip grep setsid" \
+        -a "$USE_NETWORK nfs" \
+        -I "cat cp grep" \
         -f "$TESTDIR"/initramfs.root || return 1
 
     mkdir -p "$TESTDIR"/server/overlay
