@@ -104,7 +104,7 @@ mount -t rpc_pipefs sunrpc /var/lib/nfs/rpc_pipefs
 [ -x /sbin/portmap ] && portmap
 : > /dev/watchdog
 mkdir -p /run/rpcbind
-[ -x /sbin/rpcbind ] && rpcbind
+rpcbind
 : > /dev/watchdog
 modprobe nfsd
 : > /dev/watchdog
@@ -120,7 +120,7 @@ rpc.nfsd
 : > /dev/watchdog
 rpc.mountd
 : > /dev/watchdog
-command -v rpc.idmapd > /dev/null && [ -z "$(pidof rpc.idmapd)" ] && rpc.idmapd
+[ -z "$(pidof rpc.idmapd)" ] && rpc.idmapd
 : > /dev/watchdog
 exportfs -r
 : > /dev/watchdog
