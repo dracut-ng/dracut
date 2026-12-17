@@ -35,6 +35,22 @@ exec > /dev/console 2>&1
 
 echo "made it to the NFS client rootfs!"
 
+test_fetching_file_from_nfs() {
+    local dev="$1"
+    local serverip="${dev%:*}"
+    local path="${dev#*:}"
+    echo serverip="${serverip}"
+    echo path="${path}"
+    echo /proc/mounts status
+    cat /proc/mounts
+
+    echo test:nfs_fetch_url nfs::"${serverip}":"${path}"/root/fetchfile
+    if nfs_fetch_url nfs::"${serverip}":"${path}"/root/fetchfile /run/nfsfetch.out; then
+        echo nfsfetch-OK
+        echo "nfsfetch-OK" | dd oflag=direct of=/dev/disk/by-id/scsi-0QEMU_QEMU_HARDDISK_marker2 status=none
+    fi
+}
+
 while read -r dev _ fstype opts rest || [ -n "$dev" ]; do
     [ "$fstype" != "nfs" ] && [ "$fstype" != "nfs4" ] && continue
     echo "nfs-OK $dev $fstype $opts" | dd oflag=direct of=/dev/disk/by-id/scsi-0QEMU_QEMU_HARDDISK_marker status=none
@@ -49,19 +65,7 @@ if grep -qF 'rd.overlay' /proc/cmdline; then
 fi
 
 if [ "$fstype" = "nfs" ] || [ "$fstype" = "nfs4" ]; then
-
-    serverip=${dev%:*}
-    path=${dev#*:}
-    echo serverip="${serverip}"
-    echo path="${path}"
-    echo /proc/mounts status
-    cat /proc/mounts
-
-    echo test:nfs_fetch_url nfs::"${serverip}":"${path}"/root/fetchfile
-    if nfs_fetch_url nfs::"${serverip}":"${path}"/root/fetchfile /run/nfsfetch.out; then
-        echo nfsfetch-OK
-        echo "nfsfetch-OK" | dd oflag=direct of=/dev/disk/by-id/scsi-0QEMU_QEMU_HARDDISK_marker2 status=none
-    fi
+    test_fetching_file_from_nfs "$dev"
 else
     echo nfsfetch-BYPASS fstype="${fstype}"
     echo "nfsfetch-OK" | dd oflag=direct of=/dev/disk/by-id/scsi-0QEMU_QEMU_HARDDISK_marker2 status=none
