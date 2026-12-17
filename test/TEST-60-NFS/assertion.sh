@@ -70,8 +70,8 @@ test_fetching_file_from_nfs() {
     echo /proc/mounts status
     cat /proc/mounts
 
-    echo test:nfs_fetch_url nfs::"${serverip}":"${path}"/root/fetchfile
-    if nfs_fetch_url nfs::"${serverip}":"${path}"/root/fetchfile /run/nfsfetch.out; then
+    echo test:nfs_fetch_url nfs::"${serverip}":"${path}"/fetchfile
+    if nfs_fetch_url nfs::"${serverip}":"${path}"/fetchfile /run/nfsfetch.out; then
         echo nfsfetch-OK
     else
         echo "NFS fetch failed" >> /run/failed
