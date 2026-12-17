@@ -1116,7 +1116,7 @@ skip:
                         continue; \
 \
                 const char *note_offset = (char *)map + ELF_BYTESWAP(B, shdr[i].sh_offset); \
-                const char *note_end = note_offset + ELF_BYTESWAP(32, shdr[i].sh_size); \
+                const char *note_end = note_offset + ELF_BYTESWAP(B, shdr[i].sh_size); \
 \
                 if (note_offset < (char*)map || note_end > (char*)map + src_len || note_end < note_offset) \
                         continue; \
