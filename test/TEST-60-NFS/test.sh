@@ -204,7 +204,7 @@ make_server_rootfs() {
     mv "$TESTDIR"/dracut.*/initramfs/* "$initdir"
     rm -rf "$TESTDIR"/dracut.*
     echo "TEST FETCH FILE" > "$initdir"/root/fetchfile
-    inst_init ./client-init.sh "$initdir"
+    cp ./assertion.sh "$initdir/assertion.sh"
 
     build_ext4_image "$TESTDIR/server-rootfs" "$TESTDIR"/server.img dracut
 }
