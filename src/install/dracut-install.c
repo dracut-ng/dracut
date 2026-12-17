@@ -922,12 +922,13 @@ static const char *elf_str(const void *map, size_t map_len, uint64_t base, uint6
                         continue; \
 \
                 Elf##B##_Dyn *dyn = (Elf##B##_Dyn *)((char *)map + ELF_BYTESWAP(B, shdr[i].sh_offset)); \
-                if ((char *)dyn < (char *)map || (char *)dyn > (char *)map + src_len) \
+                if ((char *)dyn < (char *)map || (char *)dyn >= (char *)map + src_len) \
                         break; \
 \
-                for (Elf##B##_Dyn *d = dyn; ELF_BYTESWAP(32, d->d_tag) != DT_NULL; d++) { \
-                        if ((char *)d < (char *)map || (char *)d + sizeof(Elf##B##_Dyn) > (char *)map + src_len) \
-                                break; \
+                for (Elf##B##_Dyn *d = dyn; \
+                     (char *)d + sizeof(Elf##B##_Dyn) <= (char *)map + src_len && \
+                     ELF_BYTESWAP(32, d->d_tag) != DT_NULL; \
+                     d++) { \
                         if (ELF_BYTESWAP(B, d->d_tag) == DT_RUNPATH) \
                                 seen_runpath = true; /* RUNPATH has precedence over RPATH. */ \
                         else if (seen_runpath || ELF_BYTESWAP(B, d->d_tag) != DT_RPATH) \
@@ -1086,12 +1087,13 @@ skip:
                         continue; \
 \
                 Elf##B##_Dyn *dyn = (Elf##B##_Dyn *)((char *)map + ELF_BYTESWAP(B, shdr[i].sh_offset)); \
-                if ((char *)dyn < (char *)map || (char *)dyn > (char *)map + src_len) \
+                if ((char *)dyn < (char *)map || (char *)dyn >= (char *)map + src_len) \
                         break; \
 \
-                for (Elf##B##_Dyn *d = dyn; !soname && ELF_BYTESWAP(32, d->d_tag) != DT_NULL; d++) { \
-                        if ((char *)d < (char *)map || (char *)d + sizeof(Elf##B##_Dyn) > (char *)map + src_len) \
-                                break; \
+                for (Elf##B##_Dyn *d = dyn; \
+                     !soname && (char *)d + sizeof(Elf##B##_Dyn) <= (char *)map + src_len && \
+                     ELF_BYTESWAP(32, d->d_tag) != DT_NULL; \
+                     d++) { \
                         if (ELF_BYTESWAP(B, d->d_tag) != DT_SONAME) \
                                 continue; \
 \
@@ -1178,12 +1180,13 @@ skip:
                         continue; \
 \
                 Elf##B##_Dyn *dyn = (Elf##B##_Dyn *)((char *)map + ELF_BYTESWAP(B, shdr[i].sh_offset)); \
-                if ((char *)dyn < (char *)map || (char *)dyn > (char *)map + src_len) \
+                if ((char *)dyn < (char *)map || (char *)dyn >= (char *)map + src_len) \
                         break; \
 \
-                for (Elf##B##_Dyn *d = dyn; ELF_BYTESWAP(32, d->d_tag) != DT_NULL; d++) { \
-                        if ((char *)d < (char *)map || (char *)d + sizeof(Elf##B##_Dyn) > (char *)map + src_len) \
-                                break; \
+                for (Elf##B##_Dyn *d = dyn; \
+                     (char *)d + sizeof(Elf##B##_Dyn) <= (char *)map + src_len && \
+                     ELF_BYTESWAP(32, d->d_tag) != DT_NULL; \
+                     d++) { \
                         if (ELF_BYTESWAP(B, d->d_tag) != DT_NEEDED) \
                                 continue; \
 \
