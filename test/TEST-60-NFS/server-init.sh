@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/bin/sh
 set -eu
 
 export PATH=/usr/sbin:/usr/bin:/sbin:/bin
@@ -130,8 +130,8 @@ exportfs -s
 # tcpdump is a workaround for https://github.com/dracut-ng/dracut/issues/2283
 tcpdump -Z root -i enx525400123456 -n port 67 or port 68 &
 echo "Serving NFS mounts"
-while :; do
-    [ -n "$(jobs -rp)" ] && : > /dev/watchdog
+while pidof dnsmasq && pidof nfsdcld && pidof rpc.idmapd && pidof rpc.mountd && pidof rpcbind; do
+    : > /dev/watchdog
     sleep 10
 done
 mount -n -o remount,ro /

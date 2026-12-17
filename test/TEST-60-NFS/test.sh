@@ -175,7 +175,7 @@ make_server_rootfs() {
     # Create what will eventually be the server root filesystem onto an overlay
     call_dracut --tmpdir "$TESTDIR"/server/overlay \
         --add-confdir test-root \
-        -a "bash $USE_NETWORK nfs" \
+        -a "$USE_NETWORK nfs" \
         --add-drivers "nfsd sunrpc lockd" \
         -I "exportfs pidof rpc.nfsd rpc.idmapd rpc.mountd dnsmasq tcpdump nfsdcld ${SERVER_DEBUG:+rpcdebug}" \
         --install-optional "/etc/netconfig /etc/nsswitch.conf /etc/rpc /etc/protocols /etc/services /usr/etc/nsswitch.conf /usr/etc/rpc /usr/etc/protocols /usr/etc/services /etc/idmapd.conf" \
@@ -220,7 +220,7 @@ test_setup() {
 
     # Make server's dracut image
     call_dracut \
-        -a "bash $USE_NETWORK ${SERVER_DEBUG:+debug}" \
+        -a "$USE_NETWORK ${SERVER_DEBUG:+debug}" \
         --include ./server.link /etc/systemd/network/01-server.link \
         --include ./wait-if-server.sh /usr/lib/dracut/hooks/pre-mount/99-wait-if-server.sh \
         -N \
