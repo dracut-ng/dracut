@@ -163,12 +163,6 @@ test_run() {
 }
 
 make_server_rootfs() {
-    call_dracut --tmpdir "$TESTDIR" \
-        --add-confdir test-root \
-        -a "$USE_NETWORK nfs" \
-        -I "cat cp grep" \
-        -f "$TESTDIR"/initramfs.root || return 1
-
     mkdir -p "$TESTDIR"/server/overlay
 
     # Create what will eventually be the server root filesystem onto an overlay
@@ -197,13 +191,8 @@ make_server_rootfs() {
     cp ./dnsmasq.conf "$initdir"/etc/dnsmasq.conf
 
     # Make client root inside server root
-    # shellcheck disable=SC2031
-    export initdir=$TESTDIR/server-rootfs/nfs/client
-    mkdir -p "$initdir"
-    mv "$TESTDIR"/dracut.*/initramfs/* "$initdir"
-    rm -rf "$TESTDIR"/dracut.*
+    build_client_rootfs "$TESTDIR/server-rootfs/nfs/client" ./assertion.sh
     echo "TEST FETCH FILE" > "$initdir"/fetchfile
-    cp ./assertion.sh "$initdir/assertion.sh"
 
     build_ext4_image "$TESTDIR/server-rootfs" "$TESTDIR"/server.img dracut
 }
