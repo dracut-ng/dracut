@@ -927,7 +927,7 @@ static const char *elf_str(const void *map, size_t map_len, uint64_t base, uint6
 \
                 for (Elf##B##_Dyn *d = dyn; \
                      (char *)d + sizeof(Elf##B##_Dyn) <= (char *)map + src_len && \
-                     ELF_BYTESWAP(32, d->d_tag) != DT_NULL; \
+                     ELF_BYTESWAP(B, d->d_tag) != DT_NULL; \
                      d++) { \
                         if (ELF_BYTESWAP(B, d->d_tag) == DT_RUNPATH) \
                                 seen_runpath = true; /* RUNPATH has precedence over RPATH. */ \
@@ -1092,7 +1092,7 @@ skip:
 \
                 for (Elf##B##_Dyn *d = dyn; \
                      !soname && (char *)d + sizeof(Elf##B##_Dyn) <= (char *)map + src_len && \
-                     ELF_BYTESWAP(32, d->d_tag) != DT_NULL; \
+                     ELF_BYTESWAP(B, d->d_tag) != DT_NULL; \
                      d++) { \
                         if (ELF_BYTESWAP(B, d->d_tag) != DT_SONAME) \
                                 continue; \
@@ -1185,7 +1185,7 @@ skip:
 \
                 for (Elf##B##_Dyn *d = dyn; \
                      (char *)d + sizeof(Elf##B##_Dyn) <= (char *)map + src_len && \
-                     ELF_BYTESWAP(32, d->d_tag) != DT_NULL; \
+                     ELF_BYTESWAP(B, d->d_tag) != DT_NULL; \
                      d++) { \
                         if (ELF_BYTESWAP(B, d->d_tag) != DT_NEEDED) \
                                 continue; \
