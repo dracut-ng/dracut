@@ -1,9 +1,7 @@
 #!/bin/sh
+set -eu
 
-# required binaries: cat grep
-
-. /lib/dracut-lib.sh
-. /lib/url-lib.sh
+# required binaries: cat cp grep
 
 get_cmdline_value() {
     local tok
@@ -63,22 +61,20 @@ check_nfs_mount_opts() {
 
 test_fetching_file_from_nfs() {
     local dev="$1"
-    local serverip="${dev%:*}"
-    local path="${dev#*:}"
-    echo serverip="${serverip}"
-    echo path="${path}"
+    local mountpoint="$2"
+
     echo /proc/mounts status
     cat /proc/mounts
 
-    echo test:nfs_fetch_url nfs::"${serverip}":"${path}"/fetchfile
-    if nfs_fetch_url nfs::"${serverip}":"${path}"/fetchfile /run/nfsfetch.out; then
+    echo "test: copy $mountpoint/fetchfile"
+    if cp -f -- "$mountpoint/fetchfile" /run/nfsfetch.out && [ -s /run/nfsfetch.out ]; then
         echo nfsfetch-OK
     else
         echo "NFS fetch failed" >> /run/failed
     fi
 }
 
-while read -r dev _ fstype opts rest || [ -n "$dev" ]; do
+while read -r dev mountpoint fstype opts rest || [ -n "$dev" ]; do
     [ "$fstype" != "nfs" ] && [ "$fstype" != "nfs4" ] && continue
     break
 done < /proc/mounts
@@ -92,11 +88,11 @@ check_nfs_mount_opts "$opts" "$(get_cmdline_value test.opts)"
 
 # fail the test if rd.overlay did not work as expected
 if grep -qF 'rd.overlay' /proc/cmdline; then
-    if ! strstr "$(cat /proc/mounts)" LiveOS_rootfs; then
+    if ! grep -qF LiveOS_rootfs /proc/mounts; then
         echo "failed to find LiveOS_rootfs mount" >> /run/failed
     fi
 fi
 
-test_fetching_file_from_nfs "$dev"
+test_fetching_file_from_nfs "$dev" "$mountpoint"
 
 : > /dev/watchdog
