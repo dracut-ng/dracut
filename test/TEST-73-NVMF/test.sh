@@ -16,6 +16,8 @@ NVMF_HOSTID="3f1d5c2e-8a4b-4e6f-9c1d-2b7a0e5f4d31"
 
 test_check() {
     require_binaries_for_test nvme jq dnsmasq
+    # e.g. the Alpine linux-virt kernel lacks the NVMe/TCP host driver
+    require_kernel_modules_for_test nvme_tcp
 }
 
 run_server() {

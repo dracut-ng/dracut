@@ -245,6 +245,26 @@ require_binaries_for_test() {
     done
 }
 
+# Skip the test if the kernel that dracut will use lacks one of the given
+# kernel modules (neither loadable nor built-in).
+require_kernel_modules_for_test() {
+    local kver="${KVERSION-}" module
+    if [[ -z $kver ]]; then
+        if [[ -d /lib/modules/$(uname -r) ]]; then
+            kver=$(uname -r)
+        else
+            # shellcheck disable=SC2012
+            kver=$(ls -1v /lib/modules | tail -1)
+        fi
+    fi
+    for module in "$@"; do
+        if ! modinfo -k "$kver" -F filename "$module" &> /dev/null; then
+            echo "Test needs kernel module $module... Skipping"
+            return 1
+        fi
+    done
+}
+
 # Start a HTTP/HTTPS server that serves the content of TESTDIR
 start_webserver() {
     local pid port type="${1-HTTP}" cert="${2-}"
