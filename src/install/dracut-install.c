@@ -865,6 +865,22 @@ static const char *elf_sect_name(const char *shstrtab, size_t shstrtab_len, uint
         return shstrtab + name_off;
 }
 
+/* Safely get a string at offset base + off of the mapped ELF file of length
+   map_len, where both offsets come from the file. Returns NULL if the string
+   does not start inside the file or is not NUL-terminated before its end.
+   Offsets are compared rather than pointers, so they cannot overflow. */
+static const char *elf_str(const void *map, size_t map_len, uint64_t base, uint64_t off)
+{
+        if (base >= map_len || off >= map_len - base)
+                return NULL;
+
+        const char *s = (const char *)map + base + off;
+        if (!memchr(s, '\0', map_len - base - off))
+                return NULL;
+
+        return s;
+}
+
 /* Get a pointer to the ELF header map's section header string table, where B is
    64 or 32 bit. Sanity checks the ELF structure to avoid crashes. */
 #define PARSE_ELF_START(B, map) \
@@ -920,7 +936,12 @@ static const char *elf_sect_name(const char *shstrtab, size_t shstrtab_len, uint
                         if (ELF_BYTESWAP(32, shdr[i].sh_link) >= ELF_BYTESWAP(16, ehdr->e_shnum)) \
                                 break; \
 \
-                        char *runpath = (char *)map + ELF_BYTESWAP(B, shdr[ELF_BYTESWAP(32, shdr[i].sh_link)].sh_offset) + ELF_BYTESWAP(B, d->d_un.d_val); \
+                        const char *runpath = elf_str(map, src_len, \
+                                                      ELF_BYTESWAP(B, shdr[ELF_BYTESWAP(32, shdr[i].sh_link)].sh_offset), \
+                                                      ELF_BYTESWAP(B, d->d_un.d_val)); \
+                        if (!runpath) \
+                                break; \
+\
                         _cleanup_free_ char *expanded = expand_runpath(runpath, src, match64); \
                         if (!expanded) \
                                 continue; \
@@ -1077,11 +1098,11 @@ skip:
                         if (ELF_BYTESWAP(32, shdr[i].sh_link) >= ELF_BYTESWAP(16, ehdr->e_shnum)) \
                                 break; \
 \
-                        soname = (char *)map + ELF_BYTESWAP(B, shdr[ELF_BYTESWAP(32, shdr[i].sh_link)].sh_offset) + ELF_BYTESWAP(B, d->d_un.d_val); \
-                        if ((char *)soname < (char *)map || (char *)soname > (char *)map + src_len) { \
-                                soname = NULL; \
+                        soname = elf_str(map, src_len, \
+                                         ELF_BYTESWAP(B, shdr[ELF_BYTESWAP(32, shdr[i].sh_link)].sh_offset), \
+                                         ELF_BYTESWAP(B, d->d_un.d_val)); \
+                        if (!soname) \
                                 break; \
-                        } \
                 } \
         } \
 \
@@ -1134,8 +1155,8 @@ skip:
                         if (ELF_BYTESWAP(32, phdr->p_type) != PT_INTERP) \
                                 continue; \
 \
-                        const char *interpreter = (const char *)map + ELF_BYTESWAP(B, phdr->p_offset); \
-                        if (interpreter < (char *)map || interpreter > (char *)map + src_len) \
+                        const char *interpreter = elf_str(map, src_len, ELF_BYTESWAP(B, phdr->p_offset), 0); \
+                        if (!interpreter) \
                                 break; \
                         if (hashmap_get(pdeps, interpreter)) \
                                 continue; \
@@ -1169,8 +1190,10 @@ skip:
                         if (ELF_BYTESWAP(32, shdr[i].sh_link) >= ELF_BYTESWAP(16, ehdr->e_shnum)) \
                                 break; \
 \
-                        const char *soname = (char *)map + ELF_BYTESWAP(B, shdr[ELF_BYTESWAP(32, shdr[i].sh_link)].sh_offset) + ELF_BYTESWAP(B, d->d_un.d_val); \
-                        if ((char *)soname < (char *)map || (char *)soname > (char *)map + src_len) \
+                        const char *soname = elf_str(map, src_len, \
+                                                     ELF_BYTESWAP(B, shdr[ELF_BYTESWAP(32, shdr[i].sh_link)].sh_offset), \
+                                                     ELF_BYTESWAP(B, d->d_un.d_val)); \
+                        if (!soname) \
                                 break; \
                         if (hashmap_get(pdeps, soname)) \
                                 continue; \
