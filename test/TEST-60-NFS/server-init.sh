@@ -97,16 +97,12 @@ mount --bind /nfs/client /nfs/ip/192.168.50.101
 mkdir -p /nfs/tftpboot/nfs4-4
 mount --bind /nfs/client /nfs/tftpboot/nfs4-4
 : > /dev/watchdog
-modprobe sunrpc
-: > /dev/watchdog
 mount -t rpc_pipefs sunrpc /var/lib/nfs/rpc_pipefs
 : > /dev/watchdog
 [ -x /sbin/portmap ] && portmap
 : > /dev/watchdog
 mkdir -p /run/rpcbind
 rpcbind
-: > /dev/watchdog
-modprobe nfsd
 : > /dev/watchdog
 command -v rpcdebug > /dev/null && rpcdebug -m rpc -s all && rpcdebug -m nfsd -s all
 : > /dev/watchdog

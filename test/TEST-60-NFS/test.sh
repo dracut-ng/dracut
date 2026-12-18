@@ -176,7 +176,7 @@ make_server_rootfs() {
     call_dracut --tmpdir "$TESTDIR"/server/overlay \
         --add-confdir test-root \
         -a "$USE_NETWORK nfs" \
-        --add-drivers "nfsd sunrpc lockd" \
+        --no-kernel \
         -I "exportfs pidof rpc.nfsd rpc.idmapd rpc.mountd dnsmasq tcpdump nfsdcld ${SERVER_DEBUG:+rpcdebug}" \
         --install-optional "/etc/netconfig /etc/nsswitch.conf /etc/rpc /etc/protocols /etc/services /usr/etc/nsswitch.conf /usr/etc/rpc /usr/etc/protocols /usr/etc/services /etc/idmapd.conf" \
         -f "$TESTDIR"/initramfs.root
@@ -219,8 +219,11 @@ test_setup() {
         -a "watchdog dmsquash-live ${USE_NETWORK}"
 
     # Make server's dracut image
+    # The af_packet kernel module is needed for the tcpdump workaround.
+    # See https://github.com/dracut-ng/dracut/issues/2283
     call_dracut \
         -a "$USE_NETWORK ${SERVER_DEBUG:+debug}" \
+        --force-drivers "af_packet nfsd" \
         --include ./server.link /etc/systemd/network/01-server.link \
         --include ./wait-if-server.sh /usr/lib/dracut/hooks/pre-mount/99-wait-if-server.sh \
         -N \
