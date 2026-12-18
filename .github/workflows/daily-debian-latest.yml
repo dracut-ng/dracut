@@ -3,7 +3,7 @@ name: Daily Tests - debian:latest
 
 on:  # yamllint disable-line rule:truthy
     schedule:
-        - cron: '00 14 * * *'   # every day at 14:00 UTC
+        - cron: '00 13 * * *'   # every day at 13:00 UTC
 
     # Allows you to run this workflow manually from the Actions tab
     workflow_dispatch:
