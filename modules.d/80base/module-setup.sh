@@ -5,14 +5,20 @@ depends() {
     local deps
     deps="udev-rules"
 
-    if [[ $hostonly_cmdline == "yes" ]]; then
-        if [[ -n ${host_devs[*]} ]] || [[ -n ${user_devs[*]} ]]; then
-            deps+=" initqueue"
-        fi
+    if [[ -n ${user_devs[*]} ]] || _wait_for_host_devs; then
+        deps+=" initqueue"
     fi
 
     echo "$deps"
     return 0
+}
+
+# Wait for the host devices (e.g. /usr, /boot or x-initrd.mount entries in
+# fstab) only if host specific kernel command line options are stored.
+# The devices explicitly requested with --add-device, --mount or add_device=
+# (user_devs) are always waited for.
+_wait_for_host_devs() {
+    [[ $hostonly_cmdline == "yes" ]] && [[ -n ${host_devs[*]} ]]
 }
 
 # this dracut module needs to be ordered after the systemd-sysusers dracut module, so make sure
@@ -127,22 +133,20 @@ install() {
     mkdir -p "${initdir}/usr/lib"
     touch "${initdir}/usr/lib/clock-epoch"
 
-    ## save host_devs which we need bring up
-    if [[ $hostonly_cmdline == "yes" ]]; then
-        if [[ -n ${host_devs[*]} ]] || [[ -n ${user_devs[*]} ]]; then
-            dracut_need_initqueue
-        fi
-        if [[ -f $initdir/lib/dracut/need-initqueue ]] || ! dracut_module_included "systemd"; then
-            (
-                if dracut_module_included "systemd"; then
-                    export DRACUT_SYSTEMD=1
-                fi
-                export PREFIX="$initdir"
-                export hookdir=/var/lib/dracut/hooks
+    ## wait for the devices which we need to bring up
+    if [[ -n ${user_devs[*]} ]] || _wait_for_host_devs; then
+        dracut_need_initqueue
+        (
+            if dracut_module_included "systemd"; then
+                export DRACUT_SYSTEMD=1
+            fi
+            export PREFIX="$initdir"
+            export hookdir=/var/lib/dracut/hooks
 
-                # shellcheck source=dracut-dev-lib.sh
-                . "$moddir/dracut-dev-lib.sh"
+            # shellcheck source=dracut-dev-lib.sh
+            . "$moddir/dracut-dev-lib.sh"
 
+            if _wait_for_host_devs; then
                 for _dev in "${host_devs[@]}"; do
                     for _dev2 in "${root_devs[@]}"; do
                         [[ $_dev == "$_dev2" ]] && continue 2
@@ -162,23 +166,25 @@ install() {
                         *) ;;
                     esac
                 done
+            fi
 
-                for _dev in "${user_devs[@]}"; do
+            # The user explicitly asked for these devices, so wait for them
+            # regardless of hostonly_cmdline.
+            for _dev in "${user_devs[@]}"; do
 
-                    case "$_dev" in
-                        /dev/?*) wait_for_dev "$_dev" "infinity" ;;
-                        *) ;;
-                    esac
+                case "$_dev" in
+                    /dev/?*) wait_for_dev "$_dev" "infinity" ;;
+                    *) ;;
+                esac
 
-                    _pdev=$(get_persistent_dev "$_dev")
-                    [[ $_dev == "$_pdev" ]] && continue
+                _pdev=$(get_persistent_dev "$_dev")
+                [[ $_dev == "$_pdev" ]] && continue
 
-                    case "$_pdev" in
-                        /dev/?*) wait_for_dev "$_pdev" "infinity" ;;
-                        *) ;;
-                    esac
-                done
-            )
-        fi
+                case "$_pdev" in
+                    /dev/?*) wait_for_dev "$_pdev" "infinity" ;;
+                    *) ;;
+                esac
+            done
+        )
     fi
 }
