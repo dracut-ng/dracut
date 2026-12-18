@@ -308,6 +308,36 @@ test_sigpipe() {
         dracut-extractinitrd ${DEBUG:+--debug} --to-stdout "$TESTDIR/initrd.img" | true
     ) || rc=$?
     expect_exit_code 141 "$rc"
+
+    # SIGPIPE is ignored for example in systemd services (IgnoreSIGPIPE=yes)
+    # No --debug here, because stderr is expected to be empty.
+    for mode in --list --to-stdout; do
+        echo "I: Testing closed pipe with SIGPIPE ignored for $mode with $compressor"
+        rc=0
+        (
+            set -o pipefail
+            trap '' PIPE
+            dracut-extractinitrd "$mode" "$TESTDIR/initrd.img" 2> "$TESTDIR/stderr" | true
+        ) || rc=$?
+        expect_exit_code 0 "$rc"
+        if [ -s "$TESTDIR/stderr" ]; then
+            echo >&2 "E: Test failed. Unexpected output on stderr:"
+            cat >&2 "$TESTDIR/stderr"
+            return 1
+        fi
+    done
+
+    # A closed stderr must not abort the extraction
+    echo "I: Testing verbose extraction with closed stderr and SIGPIPE ignored with $compressor"
+    rm -rf "$TESTDIR/output"
+    rc=0
+    (
+        set -o pipefail
+        trap '' PIPE
+        dracut-extractinitrd ${DEBUG:+--debug} -v -D "$TESTDIR/output" "$TESTDIR/initrd.img" 2>&1 > /dev/null | true
+    ) || rc=$?
+    expect_exit_code 0 "$rc"
+    verify_extraction 0 2
 }
 
 test_run() {
