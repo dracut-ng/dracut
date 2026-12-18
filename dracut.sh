@@ -1516,7 +1516,8 @@ export LC_MESSAGES=C kernel
 if [[ ${drivers_dir-} ]]; then
     srcmods="$drivers_dir"
 else
-    srcmods="$(realpath "${dracutsysrootdir-}/lib/modules/$kernel")"
+    srcmods="$(realpath "${dracutsysrootdir-}/lib/modules/$kernel" 2> /dev/null)" \
+        || srcmods="${dracutsysrootdir-}/lib/modules/$kernel"
 fi
 export srcmods
 
