@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# CI variants: omitsystemd
 set -eu
 
 # shellcheck disable=SC2034

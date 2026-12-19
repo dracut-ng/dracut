@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# CI variants: hostonlystrict omitsystemd
 set -eu
 # shellcheck disable=SC2034
 TEST_DESCRIPTION="root filesystem on LVM on encrypted partitions of a RAID"

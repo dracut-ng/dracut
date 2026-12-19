@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# CI variants: hostonlystrict omitsystemd systemd-networkd network-legacy
 set -e
 
 [ -z "${USE_NETWORK-}" ] && USE_NETWORK="network"

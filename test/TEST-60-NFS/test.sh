@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# CI variants: omitsystemd network-legacy
+# CI timeout: amd=20 arm=60
 set -eu
 
 [ -z "${USE_NETWORK-}" ] && USE_NETWORK="network"
