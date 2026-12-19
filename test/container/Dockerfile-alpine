@@ -44,6 +44,14 @@ if [ "${TARGETARCH}" == "amd64" ]; then \
         ovmf \
 ; fi
 
+# eudev 3.2.15 randomly crashes during coldplug. Use the version from Alpine 3.23
+# until Alpine edge has eudev >= 3.3.0.
+# https://github.com/eudev-project/eudev/pull/304
+RUN apk add --no-cache \
+    --repository https://dl-cdn.alpinelinux.org/alpine/v3.23/main \
+    'eudev<3.2.15' \
+    'eudev-libs<3.2.15'
+
 # workaround for https://gitlab.alpinelinux.org/alpine/aports/-/issues/17907
 RUN \
   ln -sf /boot/vmlinuz-virt /boot/vmlinuz-$(cd /lib/modules; ls -1 | tail -1)
