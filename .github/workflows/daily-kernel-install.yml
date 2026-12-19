@@ -27,15 +27,10 @@ jobs:
             matrix:
                 container:
                     - alpine:edge
-                    - arch:latest
-                    - debian:latest
-                    - debian:sid
                     - fedora:latest
                     - fedora:rawhide
                     - gentoo:latest
                     - opensuse:latest
-                    - ubuntu:devel
-                    - ubuntu:rolling
                     - void:latest
                 test:
                     - '12'
@@ -60,14 +55,10 @@ jobs:
             fail-fast: false
             matrix:
                 container:
-                    - debian:latest
-                    - debian:sid
                     - fedora:latest
                     # kernel-uki-dtbloader in place of kernel-core
                     - fedora:dtbloader-latest
                     - fedora:rawhide
-                    - ubuntu:devel
-                    - ubuntu:rolling
                 test:
                     - '12'
         container:

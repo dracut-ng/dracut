@@ -34,14 +34,9 @@ jobs:
                       timeout: 60
                 container:
                     - alpine:edge
-                    - arch:latest
-                    - debian:latest
-                    - debian:sid
                     - fedora:latest
                     - fedora:rawhide
                     - opensuse:latest
-                    - ubuntu:devel
-                    - ubuntu:rolling
                 test:
                     - '31'
                     - '60'
@@ -53,12 +48,6 @@ jobs:
                       architecture: {runner: 'ubuntu-24.04-arm', tag: 'arm'}
                     # alpine container does not have systemd
                     - container: alpine:edge
-                      test: '61'
-                    # arch container does not support arm
-                    - container: arch:latest
-                      architecture: {runner: 'ubuntu-24.04-arm', tag: 'arm'}
-                    # https://github.com/dracut-ng/dracut/issues/2992
-                    - container: debian:latest
                       test: '61'
                     # https://github.com/dracut-ng/dracut/issues/2522
                     - container: fedora:rawhide

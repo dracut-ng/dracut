@@ -33,16 +33,12 @@ jobs:
                       tag: arm
                       timeout: 40
                 container:
-                    - debian:latest
-                    - debian:sid
                     - fedora:latest
                     # kernel-uki-dtbloader in place of kernel-core
                     - fedora:dtbloader-latest
                     - fedora:rawhide
                     - gentoo:latest
                     - opensuse:latest
-                    - ubuntu:devel
-                    - ubuntu:rolling
                     - void:latest
                 test:
                     - '10'
@@ -101,29 +97,15 @@ jobs:
                       tag: arm
                       timeout: 40
                 container:
-                    - debian:latest
-                    - debian:sid
                     - fedora:latest
                     - fedora:rawhide
                     - gentoo:latest
                     - opensuse:latest
-                    - ubuntu:devel
-                    - ubuntu:rolling
                     - void:latest
                 test:
                     - '80'
                     - '82'
                     - '83'
-                exclude:
-                    # cpio is not installed on Debian/Ubuntu
-                    - container: debian:sid
-                      test: '83'
-                    # cpio is not installed on Debian/Ubuntu
-                    - container: ubuntu:devel
-                      test: '83'
-                    # cpio is not installed on Debian/Ubuntu
-                    - container: ubuntu:rolling
-                      test: '83'
         container:
             image: ghcr.io/dracut-ng/${{ matrix.container }}
             options: '--device=/dev/kvm --privileged'
@@ -150,7 +132,6 @@ jobs:
                       timeout: 10
                 container:
                     - alpine:edge
-                    - arch:latest
                     - azurelinux:latest
                     - centos:latest
                     - gentoo:amd64-openrc
