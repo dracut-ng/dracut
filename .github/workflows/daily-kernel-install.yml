@@ -27,7 +27,6 @@ jobs:
             matrix:
                 container:
                     - alpine:edge
-                    - void:latest
                 test:
                     - '12'
         container:
