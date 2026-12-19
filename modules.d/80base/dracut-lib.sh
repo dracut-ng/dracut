@@ -130,45 +130,25 @@ killall_proc_mountpoint() {
 }
 
 getcmdline() {
-    local _line
-    local _i
-    local CMDLINE_ETC_D=''
-    local CMDLINE_ETC=''
-    local CMDLINE_PROC=''
-    local CMDLINE_RUN=''
-    unset _line
-
-    if [ -e /etc/cmdline ]; then
-        while read -r _line || [ -n "$_line" ]; do
-            CMDLINE_ETC="$CMDLINE_ETC $_line"
-        done < /etc/cmdline
-    fi
-    for _i in /etc/cmdline.d/*.conf; do
-        [ -e "$_i" ] || continue
-        while read -r _line || [ -n "$_line" ]; do
-            CMDLINE_ETC_D="$CMDLINE_ETC_D $_line"
-        done < "$_i"
+    local - f L
+    set +x
+    unset -v CMDLINE
+    for f in /etc/cmdline /etc/cmdline.d/*.conf /proc/cmdline /run/initramfs/cmdline.d/*.conf /etc/kernel/cmdline; do
+        [ -r "$f" ] && {
+            while read -r L || [ "$L" ]; do
+                case $L in \#*) continue ;; esac
+                CMDLINE="$CMDLINE $L"
+            done < "$f"
+        }
     done
-    if [ -e /proc/cmdline ]; then
-        while read -r _line || [ -n "$_line" ]; do
-            CMDLINE_PROC="$CMDLINE_PROC $_line"
-        done < /proc/cmdline
-    fi
-    for _i in /run/initramfs/cmdline.d/*.conf; do
-        [ -e "$_i" ] || continue
-        while read -r _line || [ -n "$_line" ]; do
-            CMDLINE_RUN="$CMDLINE_RUN $_line"
-        done < "$_i"
-    done
-    CMDLINE="$CMDLINE_ETC_D $CMDLINE_ETC $CMDLINE_PROC $CMDLINE_RUN"
-    printf "%s" "$CMDLINE"
+    export CMDLINE
+    printf '%s' "$CMDLINE"
 }
 
 getarg() {
     debug_off
     local _deprecated='' _newoption=''
-    CMDLINE=$(getcmdline)
-    export CMDLINE
+    getcmdline > /dev/null
     while [ $# -gt 0 ]; do
         case $1 in
             -d)
@@ -286,8 +266,7 @@ getargnum() {
 
 getargs() {
     debug_off
-    CMDLINE=$(getcmdline)
-    export CMDLINE
+    getcmdline > /dev/null
     local _val _i _gfound="" _deprecated=""
     unset _val
     _newoption="$1"
