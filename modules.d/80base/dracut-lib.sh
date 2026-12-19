@@ -556,7 +556,7 @@ fi
 # example:
 #   udevmatch LABEL=boot
 # prints:
-#   ENV{ID_FS_LABEL}="boot"
+#   ENV{ID_FS_LABEL}=="boot"
 #
 # TODO: symlinks
 udevmatch() {
