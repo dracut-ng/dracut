@@ -11,97 +11,17 @@ on:  # yamllint disable-line rule:truthy
     pull_request:
         paths:
             - '.github/workflows/daily-arch-latest.yml'
+            - '.github/workflows/daily.yml'
+            - '.github/ci_matrix.py'
 
 jobs:
     daily:
-        name: ${{ matrix.test }} on ${{ matrix.architecture.tag }}
-        runs-on: ${{ matrix.architecture.runner }}
-        timeout-minutes: >
-            ${{
-                matrix.test == '60' && matrix.architecture.timeout_slow
-                || matrix.architecture.timeout
-            }}
-        concurrency:
-            group: >
-                daily-arch-latest-${{ github.workflow }}-${{ github.ref }}
-                -${{ matrix.test }}-${{ matrix.architecture.tag }}
-            cancel-in-progress: true
-        strategy:
-            fail-fast: false
-            matrix:
-                architecture:
-                    - runner: ubuntu-24.04
-                      tag: amd
-                      timeout: 10
-                      timeout_slow: 20
-                    # arch container does not support arm
-                test:
-                    - '10'
-                    - '11'
-                    - '12'
-                    - '13'
-                    - '14'
-                    - '15'
-                    - '16'
-                    - '20'
-                    - '21'
-                    - '22'
-                    - '30'
-                    - '31'
-                    - '40'
-                    - '41'
-                    - '42'
-                    - '43'
-                    - '44'
-                    - '45'
-                    - '46'
-                    - '47'
-                    - '48'
-                    - '50'
-                    - '60'
-                    - '61'
-                    - '72'
-                    - '73'
-                    - '80'
-                    - '82'
-                    - '83'
-        container:
-            image: ghcr.io/dracut-ng/arch:latest
-            options: '--device=/dev/kvm --privileged'
-        steps:
-            - name: 'Checkout Repository'
-              uses: actions/checkout@v7
-            - name: 'arch:latest TEST-${{ matrix.test }}'
-              run: ./test/test-container.sh 'TEST-${{ matrix.test }}' ${{ matrix.test }}
-
-    systemd-networkd:
-        name: ${{ matrix.test }} with ${{ matrix.network }} on ${{ matrix.architecture.tag }}
-        runs-on: ${{ matrix.architecture.runner }}
-        timeout-minutes: ${{ matrix.architecture.timeout }}
-        concurrency:
-            group: >
-                daily-arch-latest-systemd-networkd-${{ github.workflow }}-${{ github.ref }}
-                -${{ matrix.test }}-${{ matrix.network }}-${{ matrix.architecture.tag }}
-            cancel-in-progress: true
-        strategy:
-            fail-fast: false
-            matrix:
-                architecture:
-                    - runner: ubuntu-24.04
-                      tag: amd
-                      timeout: 10
-                    # arch container does not support arm
-                network:
-                    - systemd-networkd
-                test:
-                    - '50'
-        container:
-            image: ghcr.io/dracut-ng/arch:latest
-            options: '--device=/dev/kvm --privileged'
-        steps:
-            - name: 'Checkout Repository'
-              uses: actions/checkout@v7
-            - name: 'arch:latest TEST-${{ matrix.test }}'
-              run: >
-                USE_NETWORK=${{ matrix.network }}
-                ./test/test-container.sh 'TEST-${{ matrix.test }}' ${{ matrix.test }}
+        uses: ./.github/workflows/daily.yml
+        with:
+            container: arch:latest
+            variants: systemd-networkd
+            architectures: amd  # the arch container does not support arm
+            skip: |
+                70  # not enabled for this container yet
+                71  # not enabled for this container yet
+                74  # not enabled for this container yet

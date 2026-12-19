@@ -1,0 +1,71 @@
+---
+# Runs the daily tests of one container. Called by the
+# daily-<container>.yml workflows, see .github/ci_matrix.py.
+name: Daily Tests
+
+on:  # yamllint disable-line rule:truthy
+    workflow_call:
+        inputs:
+            container:
+                description: 'The container to test in, e.g. fedora:latest'
+                required: true
+                type: string
+            variants:
+                description: 'The variants to run, e.g. hostonlystrict omitsystemd'
+                default: ''
+                type: string
+            skip:
+                description: 'The tests not to run, with the reason, see .github/ci_matrix.py'
+                default: ''
+                type: string
+            architectures:
+                description: 'The architectures to run on'
+                default: 'amd arm'
+                type: string
+
+jobs:
+    plan:
+        name: Plan ${{ inputs.container }}
+        runs-on: ubuntu-latest
+        outputs:
+            matrix: ${{ steps.matrix.outputs.matrix }}
+        steps:
+            - name: 'Checkout Repository'
+              uses: actions/checkout@v7
+            - name: 'Compute the test matrix of ${{ inputs.container }}'
+              id: matrix
+              env:
+                  CONTAINER: ${{ inputs.container }}
+                  VARIANTS: ${{ inputs.variants }}
+                  SKIP: ${{ inputs.skip }}
+                  ARCHITECTURES: ${{ inputs.architectures }}
+              run: |
+                  matrix=$(./.github/ci_matrix.py --container "$CONTAINER" \
+                      --variants="$VARIANTS" --skip="$SKIP" --architectures="$ARCHITECTURES")
+                  echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+    test:
+        needs: plan
+        name: ${{ matrix.name }}
+        runs-on: ${{ matrix.runner }}
+        timeout-minutes: ${{ matrix.timeout }}
+        concurrency:
+            group: >
+                daily-${{ inputs.container }}-${{ github.workflow }}-${{ github.ref }}
+                -${{ matrix.name }}
+            cancel-in-progress: true
+        strategy:
+            fail-fast: false
+            matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+        container:
+            image: ghcr.io/dracut-ng/${{ inputs.container }}
+            options: '--device=/dev/kvm --privileged'
+        env:
+            USE_NETWORK: ${{ matrix.env.USE_NETWORK }}
+            CONFIGURE_ARG: ${{ matrix.env.CONFIGURE_ARG }}
+            TEST_DRACUT_ARGS: ${{ matrix.env.TEST_DRACUT_ARGS }}
+            TEST_CONTAINER_COMMAND: ${{ matrix.env.TEST_CONTAINER_COMMAND }}
+        steps:
+            - name: 'Checkout Repository'
+              uses: actions/checkout@v7
+            - name: '${{ inputs.container }} TEST-${{ matrix.test }}'
+              run: ./test/test-container.sh 'TEST-${{ matrix.test }}' ${{ matrix.test }}

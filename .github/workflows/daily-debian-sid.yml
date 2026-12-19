@@ -11,70 +11,14 @@ on:  # yamllint disable-line rule:truthy
     pull_request:
         paths:
             - '.github/workflows/daily-debian-sid.yml'
+            - '.github/workflows/daily.yml'
+            - '.github/ci_matrix.py'
 
 jobs:
     daily:
-        name: ${{ matrix.test }} on ${{ matrix.architecture.tag }}
-        runs-on: ${{ matrix.architecture.runner }}
-        timeout-minutes: >
-            ${{
-                matrix.test == '60' && matrix.architecture.timeout_slow
-                || matrix.architecture.timeout
-            }}
-        concurrency:
-            group: >
-                daily-debian-sid-${{ github.workflow }}-${{ github.ref }}
-                -${{ matrix.test }}-${{ matrix.architecture.tag }}
-            cancel-in-progress: true
-        strategy:
-            fail-fast: false
-            matrix:
-                architecture:
-                    - runner: ubuntu-24.04
-                      tag: amd
-                      timeout: 10
-                      timeout_slow: 20
-                    - runner: ubuntu-24.04-arm
-                      tag: arm
-                      timeout: 40
-                      timeout_slow: 60
-                test:
-                    - '10'
-                    - '11'
-                    - '12'
-                    - '13'
-                    - '14'
-                    - '15'
-                    - '16'
-                    - '20'
-                    - '21'
-                    - '22'
-                    - '30'
-                    - '31'
-                    - '40'
-                    - '41'
-                    - '42'
-                    - '43'
-                    - '44'
-                    - '45'
-                    - '46'
-                    - '47'
-                    - '48'
-                    - '50'
-                    - '60'
-                    - '61'
-                    - '70'
-                    - '71'
-                    - '72'
-                    - '73'
-                    - '80'
-                    - '82'
-                    # skip 83: cpio is not installed on Debian/Ubuntu
-        container:
-            image: ghcr.io/dracut-ng/debian:sid
-            options: '--device=/dev/kvm --privileged'
-        steps:
-            - name: 'Checkout Repository'
-              uses: actions/checkout@v7
-            - name: 'debian:sid TEST-${{ matrix.test }}'
-              run: ./test/test-container.sh 'TEST-${{ matrix.test }}' ${{ matrix.test }}
+        uses: ./.github/workflows/daily.yml
+        with:
+            container: debian:sid
+            skip: |
+                74  # not enabled for this container yet
+                83  # cpio is not installed on Debian/Ubuntu
