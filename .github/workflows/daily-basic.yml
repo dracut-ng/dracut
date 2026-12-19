@@ -33,8 +33,6 @@ jobs:
                       tag: arm
                       timeout: 40
                 container:
-                    # kernel-uki-dtbloader in place of kernel-core
-                    - fedora:dtbloader-latest
                     - gentoo:latest
                     - opensuse:latest
                     - void:latest
@@ -51,9 +49,6 @@ jobs:
                     - '30'
                     - '50'
                 exclude:
-                    # fedora:dtbloader-latest is only available on arm
-                    - container: fedora:dtbloader-latest
-                      architecture: {runner: 'ubuntu-24.04', tag: 'amd'}
                     # https://github.com/void-linux/void-packages/issues/62317
                     - container: void:latest
                       test: '15'
