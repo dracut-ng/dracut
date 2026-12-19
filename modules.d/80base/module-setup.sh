@@ -155,6 +155,11 @@ install() {
                         [[ $_dev == "$_dev2" ]] && continue 2
                     done
 
+                    # devices not needed to switch root, e.g. the ESP
+                    for _dev2 in "${nowait_devs[@]}"; do
+                        [[ $_dev == "$_dev2" ]] && continue 2
+                    done
+
                     _pdev=$(get_persistent_dev "$_dev")
 
                     case "$_pdev" in
