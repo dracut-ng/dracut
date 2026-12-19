@@ -1,0 +1,30 @@
+---
+name: Daily Tests - alpine:edge
+
+on:  # yamllint disable-line rule:truthy
+    schedule:
+        - cron: '00 13 * * *'   # every day at 13:00 UTC
+
+    # Allows you to run this workflow manually from the Actions tab
+    workflow_dispatch:
+
+    pull_request:
+        paths:
+            - '.github/workflows/daily-alpine-edge.yml'
+            - '.github/workflows/daily.yml'
+            - '.github/ci_matrix.py'
+
+jobs:
+    daily:
+        uses: ./.github/workflows/daily.yml
+        with:
+            container: alpine:edge
+            architectures: amd  # JavaScript actions are not supported in alpine containers on arm
+            skip: |
+                16  # Alpine does not support the kdump/kexec test
+                40 41 42 43 45 46 47 48 74  # the container has no systemd
+                44  # the container has no mkfs.xfs
+                61  # the container has no chronyd
+                70 71  # the container has no tgtadm
+                72  # the container has no nbd-server
+                73  # the kernel has no nvme_tcp module

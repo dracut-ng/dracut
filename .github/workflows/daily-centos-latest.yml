@@ -1,0 +1,30 @@
+---
+name: Daily Tests - centos:latest
+
+on:  # yamllint disable-line rule:truthy
+    schedule:
+        - cron: '00 13 * * *'   # every day at 13:00 UTC
+
+    # Allows you to run this workflow manually from the Actions tab
+    workflow_dispatch:
+
+    pull_request:
+        paths:
+            - '.github/workflows/daily-centos-latest.yml'
+            - '.github/workflows/daily.yml'
+            - '.github/ci_matrix.py'
+
+jobs:
+    daily:
+        uses: ./.github/workflows/daily.yml
+        with:
+            container: centos:latest
+            architectures: amd  # https://github.com/dracut-ng/dracut/issues/2612
+            skip: |
+                11  # btrfs kernel module is not available on CentOS Stream 10
+                12  # no UEFI firmware for QEMU in the container
+                41  # intentionally skipped
+                45 46  # requires systemd >= v258
+                70 71  # the container has no tgtadm
+                72  # the container has no nbd-server
+                74  # the container has no systemd-storagetm

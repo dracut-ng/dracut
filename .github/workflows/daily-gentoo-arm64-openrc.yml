@@ -1,0 +1,28 @@
+---
+name: Daily Tests - gentoo:arm64-openrc
+
+on:  # yamllint disable-line rule:truthy
+    schedule:
+        - cron: '00 13 * * *'   # every day at 13:00 UTC
+
+    # Allows you to run this workflow manually from the Actions tab
+    workflow_dispatch:
+
+    pull_request:
+        paths:
+            - '.github/workflows/daily-gentoo-arm64-openrc.yml'
+            - '.github/workflows/daily.yml'
+            - '.github/ci_matrix.py'
+
+jobs:
+    daily:
+        uses: ./.github/workflows/daily.yml
+        with:
+            container: gentoo:arm64-openrc
+            architectures: arm  # gentoo:arm64-openrc is only available on arm
+            skip: |
+                12  # no UEFI firmware for QEMU in the container
+                16  # no UEFI firmware for arm64 in run-qemu, which kexec needs
+                40 41 42 44 45 46 47 48 74  # the container has no systemd
+                61  # the container has no chronyd
+                72  # the client fails with "Invalid nbd device target"

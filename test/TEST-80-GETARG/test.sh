@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# CI variants: hostonlystrict omitsystemd
 set -eu
 
 # This file is part of dracut.

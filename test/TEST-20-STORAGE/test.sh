@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# CI variants: hostonlystrict omitsystemd zfs
 set -eu
 
 [ -z "${TEST_FSTYPE-}" ] && TEST_FSTYPE="ext4"

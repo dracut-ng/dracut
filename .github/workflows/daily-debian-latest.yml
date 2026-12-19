@@ -1,0 +1,24 @@
+---
+name: Daily Tests - debian:latest
+
+on:  # yamllint disable-line rule:truthy
+    schedule:
+        - cron: '00 13 * * *'   # every day at 13:00 UTC
+
+    # Allows you to run this workflow manually from the Actions tab
+    workflow_dispatch:
+
+    pull_request:
+        paths:
+            - '.github/workflows/daily-debian-latest.yml'
+            - '.github/workflows/daily.yml'
+            - '.github/ci_matrix.py'
+
+jobs:
+    daily:
+        uses: ./.github/workflows/daily.yml
+        with:
+            container: debian:latest
+            skip: |
+                45 46  # requires systemd >= v258
+                61  # https://github.com/dracut-ng/dracut/issues/2992

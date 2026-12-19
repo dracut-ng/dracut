@@ -1,0 +1,26 @@
+---
+name: Daily Tests - opensuse:latest
+
+on:  # yamllint disable-line rule:truthy
+    schedule:
+        - cron: '00 13 * * *'   # every day at 13:00 UTC
+
+    # Allows you to run this workflow manually from the Actions tab
+    workflow_dispatch:
+
+    pull_request:
+        paths:
+            - '.github/workflows/daily-opensuse-latest.yml'
+            - '.github/workflows/daily.yml'
+            - '.github/ci_matrix.py'
+
+jobs:
+    daily:
+        uses: ./.github/workflows/daily.yml
+        with:
+            container: opensuse:latest
+            variants: network-legacy
+            skip: |
+                12 arm  # no UEFI firmware for QEMU in the container
+                16 arm  # the kernel booted by "kexec -e" crashes early with an undefined instruction under QEMU TCG
+                74  # dracut cannot install systemd-networkd, which systemd-storagetm needs

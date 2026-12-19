@@ -1,0 +1,25 @@
+---
+name: Daily Tests - azurelinux:latest
+
+on:  # yamllint disable-line rule:truthy
+    schedule:
+        - cron: '00 13 * * *'   # every day at 13:00 UTC
+
+    # Allows you to run this workflow manually from the Actions tab
+    workflow_dispatch:
+
+    pull_request:
+        paths:
+            - '.github/workflows/daily-azurelinux-latest.yml'
+            - '.github/workflows/daily.yml'
+            - '.github/ci_matrix.py'
+
+jobs:
+    daily:
+        uses: ./.github/workflows/daily.yml
+        with:
+            container: azurelinux:latest
+            architectures: amd  # azurelinux:latest is only tested on amd
+            skip: |
+                70 71  # the container has no tgtadm
+                72  # the container has no nbd-server
