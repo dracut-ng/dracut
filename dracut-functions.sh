@@ -1347,6 +1347,17 @@ inst_libdir_dir() {
     done
 }
 
+# Returns success for a file that should not be picked up by a glob in
+# inst_libdir_file: a name containing ".so" that does not end in ".so" or
+# ".so.<version>". This skips leftovers of package managers, like
+# "libfoo.so.1;69c039c9" (rpm), "libfoo.so.1.dpkg-new" (dpkg) or
+# "libfoo.so.1.apk-new" (apk), as well as backup and helper files like
+# "libfoo.so.1~" or "libfoo.so.1.2.3-gdb.py".
+_is_stray_libfile() {
+    local _name=${1##*/}
+    [[ $_name =~ \.so([^[:alpha:]]|$) ]] && ! [[ $_name =~ \.so(\.[0-9]+)*$ ]]
+}
+
 # inst_libdir_file [-n <pattern>] <file> [<file>...]
 # Install a <file> located on a lib directory to the initramfs image
 # -n <pattern> install matching files
@@ -1359,6 +1370,7 @@ inst_libdir_file() {
             for _i in "$@"; do
                 for _f in "${dracutsysrootdir-}$_dir"/$_i; do
                     [[ ${_f#"${dracutsysrootdir-}"} =~ $_pattern ]] || continue
+                    _is_stray_libfile "$_f" && continue
                     [[ -e $_f ]] && _files+=("${_f#"${dracutsysrootdir-}"}")
                 done
             done
@@ -1367,6 +1379,7 @@ inst_libdir_file() {
         for _dir in $libdirs; do
             for _i in "$@"; do
                 for _f in "${dracutsysrootdir-}$_dir"/$_i; do
+                    _is_stray_libfile "$_f" && continue
                     [[ -e $_f ]] && _files+=("${_f#"${dracutsysrootdir-}"}")
                 done
             done
