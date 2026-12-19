@@ -54,6 +54,15 @@ generator_mount_rootfs() {
         [ -d "$GENERATOR_DIR"/initrd-root-fs.target.requires ] || mkdir -p "$GENERATOR_DIR"/initrd-root-fs.target.requires
         ln -s ../sysroot.mount "$GENERATOR_DIR"/initrd-root-fs.target.requires/sysroot.mount
     fi
+
+    # root= is not on the kernel command line, so systemd-gpt-auto-generator
+    # makes the boot wait for a root partition according to the Discoverable
+    # Partitions Specification as well. The root file system is already
+    # known here, so do not wait for a discovered one.
+    for _name in /dev/gpt-auto-root /dev/gpt-auto-root-luks; do
+        _name=$(dev_unit_name "$_name").device
+        [ -L "$GENERATOR_DIR"/"$_name" ] || ln -s /dev/null "$GENERATOR_DIR"/"$_name"
+    done
 }
 
 generator_fsck_after_pre_mount() {
