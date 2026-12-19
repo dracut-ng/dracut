@@ -30,6 +30,14 @@ install() {
             "$systemdsystemconfdir/systemd-sysctl.service.d/*.conf"
     fi
 
+    # Exclude kernel.modprobe and kernel.poweroff_cmd from sysctl configs.
+    # They can point to commands that are not included in the initrd.
+    local sysctl_conf
+    for sysctl_conf in "${initdir}$sysctld"/*.conf "${initdir}/etc/sysctl.conf" "${initdir}$sysctlconfdir"/*.conf; do
+        [[ -e $sysctl_conf ]] || continue
+        sed -iE '/^[[:space:]]*kernel\.(modprobe|poweroff_cmd)[[:space:]]*=/d' "$sysctl_conf"
+    done
+
     # Enable the systemd type service unit for sysctl.
     $SYSTEMCTL -q --root "$initdir" enable systemd-sysctl.service
 }
