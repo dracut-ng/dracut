@@ -43,6 +43,11 @@ container runs:
 To add a container, add a `daily-<container>.yml` workflow like the
 existing ones.
 
+The lint workflow runs `.github/ci_matrix.py --check`. It fails on an
+unknown variant or a malformed line in a `test.sh`, and on a daily
+workflow that skips a test that does not exist, or that it does not run
+anyway, so a stale skip does not linger.
+
 ## Numbering
 
 The tests are grouped by topic and use following numbering schema:
