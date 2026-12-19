@@ -1516,9 +1516,16 @@ export LC_MESSAGES=C kernel
 if [[ ${drivers_dir-} ]]; then
     srcmods="$drivers_dir"
 else
-    srcmods="$(realpath "${dracutsysrootdir-}/lib/modules/$kernel")"
+    srcmods="$(realpath "${dracutsysrootdir-}/lib/modules/$kernel" 2> /dev/null)" \
+        || srcmods="${dracutsysrootdir-}/lib/modules/$kernel"
 fi
 export srcmods
+
+# A kernel without loadable module support has no kernel modules to install
+if [[ -z $no_kernel ]] && ! check_kernel_config CONFIG_MODULES; then
+    dinfo "Kernel $kernel was built without module support (CONFIG_MODULES is not set). Setting no_kernel=yes."
+    no_kernel=yes
+fi
 
 # export standard hookdirs
 [[ ${hookdirs-} ]] || {
