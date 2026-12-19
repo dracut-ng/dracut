@@ -3331,7 +3331,7 @@ case $compress in
         compress_3cpio="lz4 -${compress_level_lz4-9}"
         ;;
     zstd)
-        compress="$DRACUT_COMPRESS_ZSTD -${compress_level_zstd-15} -q -T0"
+        compress="$DRACUT_COMPRESS_ZSTD -${compress_level_zstd-15} -q -T0 --rsyncable -B512K"
         compress_3cpio="zstd -${compress_level_zstd-15}"
         ;;
     cat)
