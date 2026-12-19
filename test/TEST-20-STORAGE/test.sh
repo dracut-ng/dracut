@@ -94,6 +94,36 @@ test_run() {
         client_run "degraded raid" "raid" "rd.auto=1 rd.luks.crypttab=0"
     fi
 
+    # LUKS on a single disk (without RAID)
+    if [ -n "$HAVE_CRYPT" ]; then
+        local crypt_uuid crypt_opts
+        read -r crypt_uuid < "$TESTDIR"/cryptuuid
+
+        # Ignore crypttab and pass the key file from the initrd on the kernel
+        # command line instead, so that rd.luks.name is not overridden by the
+        # crypttab name. The syntax differs between systemd-cryptsetup and the
+        # crypt module (where ":/" refers to the initrd itself).
+        crypt_opts="rd.md=0 rd.luks.crypttab=0"
+        # no "grep -q" here: with pipefail, lsinitrd would fail with SIGPIPE
+        if lsinitrd -m "$TESTDIR"/initramfs.testing | grep -x systemd > /dev/null; then
+            crypt_opts+=" rd.luks.key=/etc/key"
+        else
+            crypt_opts+=" rd.luks.key=/etc/key:/"
+            # With systemd, rd.auto unlocks LUKS devices via crypttab entries
+            # without a key file, so rd.luks.key does not apply. The raid crypt
+            # tests below cover rd.auto with a key file from crypttab instead.
+            client_run "crypt rd.auto" "crypt" "$crypt_opts rd.auto=1"
+        fi
+
+        # do not use rd.auto below, as it would unlock any LUKS device
+        crypt_opts+=" rd.lvm.lv=dracut/root"
+        client_run "crypt rd.luks.uuid" "crypt" "$crypt_opts rd.luks.uuid=luks-$crypt_uuid"
+        client_run "crypt rd.luks.uuid without luks- prefix" "crypt" "$crypt_opts rd.luks.uuid=$crypt_uuid"
+        client_run "crypt rd.luks.uuid and rd.luks.name" "crypt" "$crypt_opts rd.luks.uuid=$crypt_uuid rd.luks.name=$crypt_uuid=cryptroot"
+        # https://github.com/dracutdevs/dracut/issues/1566
+        client_run "crypt rd.luks.name" "crypt" "$crypt_opts rd.luks.name=$crypt_uuid=cryptroot"
+    fi
+
     # for encrypted test run - use raid-crypt.img drives instead of raid.img drives
     if [ -n "$HAVE_CRYPT" ] && [ -n "$HAVE_RAID" ]; then
         client_run "raid crypt" "raid-crypt" "rd.auto=1 "
@@ -165,6 +195,17 @@ test_setup() {
         test_makeroot "raid" "raid" "rd.luks=0"
     fi
 
+    if [ -n "$HAVE_CRYPT" ]; then
+        # LUKS on a single disk (without RAID)
+        test_makeroot "crypt" "crypt" "rd.md=0"
+
+        eval "$(grep -F -a -m 1 ID_FS_UUID "$TESTDIR"/marker.img)"
+        echo "$ID_FS_UUID" > "$TESTDIR"/cryptuuid
+
+        echo -n "verySecurePassword" > /tmp/key
+        chmod 0600 /tmp/key
+    fi
+
     # for encrypted test run - use raid-crypt.img drives instead of raid.img drives
     if [ -n "$HAVE_CRYPT" ] && [ -n "$HAVE_RAID" ]; then
         test_makeroot "raid-crypt" "raid-crypt" " "
@@ -175,8 +216,6 @@ test_setup() {
         eval "$(grep -F -a -m 1 ID_FS_UUID "$TESTDIR"/marker.img)"
         echo "$ID_FS_UUID" > "$TESTDIR"/luksuuid
         echo "testluks UUID=$ID_FS_UUID /etc/key" > /tmp/crypttab
-        echo -n "verySecurePassword" > /tmp/key
-        chmod 0600 /tmp/key
     fi
 
     rm -rf "$TESTDIR"/overlay
