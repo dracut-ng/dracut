@@ -31,7 +31,6 @@ jobs:
                       timeout: 10
                 container:
                     - azurelinux:latest
-                    - centos:latest
                 test:
                     - '10'
                     - '11'
@@ -47,10 +46,6 @@ jobs:
                     - '80'
                     - '82'
                     - '83'
-                exclude:
-                    # btrfs kernel module is not available on CentOS Stream 10
-                    - container: centos:latest
-                      test: '11'
         container:
             image: ghcr.io/dracut-ng/${{ matrix.container }}
             options: '--device=/dev/kvm --privileged'

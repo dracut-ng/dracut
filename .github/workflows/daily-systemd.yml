@@ -34,7 +34,6 @@ jobs:
                       timeout: 20
                 container:
                     - azurelinux:latest
-                    - centos:latest
                 test:
                     - '40'
                     - '41'
@@ -48,18 +47,6 @@ jobs:
                 exclude:
                     - container: azurelinux:latest
                       architecture: {runner: 'ubuntu-24.04-arm', tag: 'arm'}
-                    # https://github.com/dracut-ng/dracut/issues/2612
-                    - container: centos:latest
-                      architecture: {runner: 'ubuntu-24.04-arm', tag: 'arm'}
-                    # intentionally skipped
-                    - container: centos:latest
-                      test: '41'
-                    # TEST-45-SYSTEMD-IMPORT requires systemd >= v258
-                    - container: centos:latest
-                      test: '45'
-                    # TEST-46-SYSTEMD-SYSEXT requires systemd >= v258
-                    - container: centos:latest
-                      test: '46'
         container:
             image: ghcr.io/dracut-ng/${{ matrix.container }}
             options: '--device=/dev/kvm --privileged'
