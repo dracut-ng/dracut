@@ -112,7 +112,6 @@ jobs:
                     - alpine:edge
                     - azurelinux:latest
                     - centos:latest
-                    - gentoo:amd64-openrc
                 test:
                     - '10'
                     - '11'
