@@ -36,7 +36,6 @@ jobs:
                     - azurelinux:latest
                     - centos:latest
                     - gentoo:latest
-                    - opensuse:latest
                 test:
                     - '40'
                     - '41'

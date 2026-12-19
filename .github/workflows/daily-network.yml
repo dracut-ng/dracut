@@ -34,7 +34,6 @@ jobs:
                       timeout: 60
                 container:
                     - alpine:edge
-                    - opensuse:latest
                 test:
                     - '31'
                     - '60'

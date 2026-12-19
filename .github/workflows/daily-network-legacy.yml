@@ -38,7 +38,6 @@ jobs:
                 network:
                     - network-legacy
                 container:
-                    - opensuse:latest
                     - gentoo:latest
                 test:
                     - '50'

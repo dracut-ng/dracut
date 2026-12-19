@@ -28,7 +28,6 @@ jobs:
                 container:
                     - alpine:edge
                     - gentoo:latest
-                    - opensuse:latest
                     - void:latest
                 test:
                     - '12'

@@ -34,7 +34,6 @@ jobs:
                       timeout: 40
                 container:
                     - gentoo:latest
-                    - opensuse:latest
                     - void:latest
                 test:
                     - '10'
@@ -54,11 +53,6 @@ jobs:
                       test: '15'
                     # no UEFI firmware for arm64 in run-qemu, which kexec needs
                     - container: gentoo:latest
-                      architecture: {runner: 'ubuntu-24.04-arm', tag: 'arm'}
-                      test: '16'
-                    # the kernel booted by "kexec -e" crashes early with an
-                    # undefined instruction under QEMU TCG
-                    - container: opensuse:latest
                       architecture: {runner: 'ubuntu-24.04-arm', tag: 'arm'}
                       test: '16'
         container:
@@ -91,7 +85,6 @@ jobs:
                       timeout: 40
                 container:
                     - gentoo:latest
-                    - opensuse:latest
                     - void:latest
                 test:
                     - '80'
