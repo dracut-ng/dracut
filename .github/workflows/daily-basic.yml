@@ -30,7 +30,6 @@ jobs:
                       tag: amd
                       timeout: 10
                 container:
-                    - alpine:edge
                     - azurelinux:latest
                     - centos:latest
                 test:
@@ -49,9 +48,6 @@ jobs:
                     - '82'
                     - '83'
                 exclude:
-                    # Alpine does not support the kdump/kexec test
-                    - container: alpine:edge
-                      test: '16'
                     # btrfs kernel module is not available on CentOS Stream 10
                     - container: centos:latest
                       test: '11'
