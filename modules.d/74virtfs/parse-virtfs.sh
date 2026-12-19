@@ -1,6 +1,9 @@
 #!/bin/sh
+# Accepted formats:
+# 	rootfstype=9p root=<tag>
+# 	root=virtfs:<tag>
 
-if [ "${root%%:*}" = "virtfs" ]; then
+if [ "${fstype}" = "9p" ] || [ "${root%%:*}" = "virtfs" ]; then
     modprobe 9pnet_virtio
 
     # shellcheck disable=SC2034

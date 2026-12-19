@@ -27,11 +27,13 @@ filter_rootopts() {
 
 mount_root() {
     rootfs="9p"
-    rflags="trans=virtio,version=9p2000.L"
+    # rflags holds rootflags= plus ro/rw from the kernel command line;
+    # append it so that it overrides the defaults
+    _virtfs_flags="trans=virtio,version=9p2000.L${rflags:+,${rflags}}"
 
     modprobe 9pnet_virtio
 
-    mount -t ${rootfs} -o "$rflags",ro "${root#virtfs:}" "$NEWROOT"
+    mount -t ${rootfs} -o "$_virtfs_flags",ro "${root#virtfs:}" "$NEWROOT"
 
     rootopts=
     if getargbool 1 rd.fstab \
@@ -55,18 +57,18 @@ mount_root() {
         rootopts=$(filter_rootopts "$rootopts")
     fi
 
-    # we want rootflags (rflags) to take precedence so prepend rootopts to
-    # them; rflags is guaranteed to not be empty
-    rflags="${rootopts:+${rootopts},}${rflags}"
+    # we want the command line flags to take precedence so prepend rootopts
+    # to them; _virtfs_flags is guaranteed to not be empty
+    _virtfs_flags="${rootopts:+${rootopts},}${_virtfs_flags}"
 
     umount "$NEWROOT"
 
-    info "Remounting ${root#virtfs:} with -o ${rflags}"
-    mount -t ${rootfs} -o "$rflags" "${root#virtfs:}" "$NEWROOT" 2>&1 | vinfo
+    info "Remounting ${root#virtfs:} with -o ${_virtfs_flags}"
+    mount -t ${rootfs} -o "$_virtfs_flags" "${root#virtfs:}" "$NEWROOT" 2>&1 | vinfo
 
 }
 
-if [ -n "$root" ] && [ -z "${root%%virtfs:*}" ]; then
+if [ "${fstype}" = "9p" ] || [ "${root%%:*}" = "virtfs" ]; then
     mount_root
 fi
 :
