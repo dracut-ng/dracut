@@ -38,10 +38,11 @@ client_run() {
 test_run() {
     client_run "readonly root" "ro"
     client_run "writeable root" "rw"
+    client_run "volatile=overlay root" "systemd.volatile=overlay"
 }
 
 test_setup() {
-    build_client_rootfs "$TESTDIR/rootfs"
+    build_client_rootfs "$TESTDIR/rootfs" ./assertion.sh
     build_ext4_image "$TESTDIR/rootfs" "$TESTDIR"/root.img dracut
 
     # initrd for required kernel modules
@@ -50,7 +51,7 @@ test_setup() {
         --no-compress \
         --kernel-only \
         -m "kernel-modules qemu" \
-        -d "ext4 sd_mod" \
+        -d "ext4 overlay sd_mod" \
         -f "$TESTDIR"/initramfs-test
 
     # vanilla kernel-independent systemd-based minimal initrd without dracut specific customizations
