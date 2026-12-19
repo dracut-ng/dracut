@@ -14,6 +14,7 @@ check() {
 
 # Install the required file(s) for the module in the initramfs.
 install() {
+    local -a _programs
 
     inst_multiple -o \
         "$sysctld/*.conf" \
@@ -29,6 +30,11 @@ install() {
             "$systemdsystemconfdir"/systemd-sysctl.service \
             "$systemdsystemconfdir/systemd-sysctl.service.d/*.conf"
     fi
+
+    # Install the programs that the sysctl configs tell the kernel to run.
+    mapfile -t _programs < <(sed -nE 's,^\s*-?kernel[./](modprobe|poweroff_cmd)\s*=\s*(/\S+).*,\2,p' \
+        "$initdir$sysctld"/*.conf "$initdir"/etc/sysctl.conf "$initdir$sysctlconfdir"/*.conf 2> /dev/null)
+    ((${#_programs[@]})) && inst_multiple -o "${_programs[@]}"
 
     # Enable the systemd type service unit for sysctl.
     $SYSTEMCTL -q --root "$initdir" enable systemd-sysctl.service
