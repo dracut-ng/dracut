@@ -16,7 +16,8 @@ str_starts "$nfs" "nfs" || return 0
     && mount -t rpc_pipefs rpc_pipefs /var/lib/nfs/rpc_pipefs
 
 # Start rpcbind
-# FIXME occasionally saw 'rpcbind: fork failed: No such device' -- why?
+# rpcbind exits with 0 even if daemon(3) fails, so check /dev/null beforehand
+[ -c /dev/null ] || warn "/dev/null is not a character device, rpcbind might fail fork with ENODEV (No such device)"
 command -v portmap > /dev/null && [ -z "$(pidof portmap)" ] && portmap
 if command -v rpcbind > /dev/null && [ -z "$(pidof rpcbind)" ]; then
     mkdir -p /run/rpcbind
