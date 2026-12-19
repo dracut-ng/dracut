@@ -1,6 +1,9 @@
 #!/bin/sh
 set -eu
 
+# required binaries: dnsmasq exportfs grep ip mkdir mount nfsdcld pidof poweroff rpc.idmapd rpc.mountd rpc.nfsd rpcbind sleep tcpdump
+# debug binaries: rpcdebug
+
 export PATH=/usr/sbin:/usr/bin:/sbin:/bin
 
 # shellcheck disable=SC2317,SC2329  # called via EXIT trap

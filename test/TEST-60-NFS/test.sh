@@ -163,22 +163,18 @@ test_run() {
 }
 
 make_server_rootfs() {
-    mkdir -p "$TESTDIR"/server/overlay
+    build_rootfs_base "$TESTDIR"/server-rootfs
 
-    # Create what will eventually be the server root filesystem onto an overlay
-    call_dracut --tmpdir "$TESTDIR"/server/overlay \
-        --add-confdir test-root \
-        -a "$USE_NETWORK nfs" \
-        --no-kernel \
-        -I "exportfs pidof rpc.nfsd rpc.idmapd rpc.mountd dnsmasq tcpdump nfsdcld ${SERVER_DEBUG:+rpcdebug}" \
-        --install-optional "/etc/netconfig /etc/nsswitch.conf /etc/rpc /etc/protocols /etc/services /usr/etc/nsswitch.conf /usr/etc/rpc /usr/etc/protocols /usr/etc/services /etc/idmapd.conf" \
-        -f "$TESTDIR"/initramfs.root
+    binaries=$(sed -n "s/^# required binaries: \(.*\)/\1/p" ./server-init.sh)
+    # shellcheck disable=SC2086
+    inst_multiple $binaries
+    if [ -z "${SERVER_DEBUG:-}" ]; then
+        binaries=$(sed -n "s/^# debug binaries: \(.*\)/\1/p" ./server-init.sh)
+        # shellcheck disable=SC2086
+        inst_multiple -o $binaries
+    fi
+    inst_script ./server-init.sh /sbin/init
 
-    mkdir -p "$TESTDIR"/server-rootfs
-    mv "$TESTDIR"/server/overlay/dracut.*/initramfs/* "$TESTDIR"/server-rootfs
-    rm -rf "$TESTDIR"/server/overlay/dracut.*
-
-    export initdir=$TESTDIR/server-rootfs
     # dnsmasq runs as root:root (see dnsmasq.conf). Only the systemd module adds
     # the root group, so add the root user and group if they are missing.
     grep -qs '^root:' "$initdir"/etc/passwd || echo "root:x:0:0:root:/root:/bin/sh" >> "$initdir"/etc/passwd
@@ -186,7 +182,6 @@ make_server_rootfs() {
     mkdir -p "$initdir"/var/lib/rpcbind "$initdir"/var/lib/nfs/{v4recovery,rpc_pipefs}
     : > "$initdir"/var/lib/nfs/rmtab
     chmod 777 "$initdir"/var/lib/{nfs/rmtab,rpcbind}
-    inst_init ./server-init.sh "$initdir"
     cp ./exports "$initdir"/etc/exports
     cp ./dnsmasq.conf "$initdir"/etc/dnsmasq.conf
 
@@ -195,6 +190,7 @@ make_server_rootfs() {
     echo "TEST FETCH FILE" > "$initdir"/fetchfile
 
     build_ext4_image "$TESTDIR/server-rootfs" "$TESTDIR"/server.img dracut
+    rm -rf "$TESTDIR"/server-rootfs
 }
 
 test_setup() {
