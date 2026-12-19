@@ -181,8 +181,15 @@ Module should only read (and not write) these variables.
  * `$hostonly` (could be an empty string)
  * `$hostonly_mode` (could be an empty string)
  * `$hostonly_cmdline` (not an empty string)
+ * `$hostonly_hardware` (could be an empty string)
  * `$moddir` (not an empty string)
  * `$hookdir` (not an empty string)
+
+Inside the install() and cmdline() functions, $hostonly is set if the host
+system configuration files should be installed (see *include_system_configs* in
+*dracut.conf*(5)). Use $hostonly_hardware inside install() for decisions about
+the host hardware or storage layout, as it keeps the value of the host-only
+mode.
 
 First we create a check() function, which just exits with 0 indicating that this
 module should be included by default.

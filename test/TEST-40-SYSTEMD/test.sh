@@ -53,6 +53,57 @@ test_setup() {
         echo "Error: libfido2.so.1 should have been included in the initramfs" >&2
         return 1
     fi
+
+    test_include_system_configs
+}
+
+# A generic initramfs with include_system_configs="yes" must contain the
+# dracut modules and kernel drivers of a generic initramfs, plus the host
+# configuration files.
+test_include_system_configs() {
+    local generic="$TESTDIR"/initramfs.generic
+    local configs="$TESTDIR"/initramfs.generic-configs
+
+    call_dracut "${TEST_DRACUT_ARGS_ARRAY[@]}" --no-compress \
+        --no-hostonly "$generic"
+    call_dracut "${TEST_DRACUT_ARGS_ARRAY[@]}" --no-compress \
+        --no-hostonly --include-system-configs "$configs"
+
+    # capture the listings first: grep -q could break the pipe (pipefail)
+    local generic_files configs_files
+    generic_files=$(lsinitrd "$generic")
+    configs_files=$(lsinitrd "$configs")
+
+    # host configuration files are recorded in lib/dracut/hostonly-files
+    if grep -q 'lib/dracut/hostonly-files$' <<< "$generic_files"; then
+        echo "Error: generic initramfs should not contain host configuration files" >&2
+        return 1
+    fi
+    if ! grep -q 'lib/dracut/hostonly-files$' <<< "$configs_files"; then
+        echo "Error: initramfs with --include-system-configs should contain host configuration files" >&2
+        return 1
+    fi
+
+    # the image may contain additional dracut modules needed by the devices
+    # of the host, but nothing of the generic image may be missing
+    local missing
+    missing=$(comm -23 \
+        <(lsinitrd -m "$generic" | sed -n '/^dracut modules:/,/^===/p' | sort) \
+        <(lsinitrd -m "$configs" | sed -n '/^dracut modules:/,/^===/p' | sort))
+    if [[ $missing ]]; then
+        echo "Error: --include-system-configs dropped dracut modules: $missing" >&2
+        return 1
+    fi
+
+    missing=$(comm -23 \
+        <(awk '$NF ~ /\.ko/ {print $NF}' <<< "$generic_files" | sort) \
+        <(awk '$NF ~ /\.ko/ {print $NF}' <<< "$configs_files" | sort))
+    if [[ $missing ]]; then
+        echo "Error: --include-system-configs dropped kernel modules: $missing" >&2
+        return 1
+    fi
+
+    rm -f "$generic" "$configs"
 }
 
 # shellcheck disable=SC1090

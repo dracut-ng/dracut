@@ -146,6 +146,11 @@ generic mode:: dracut will generate a larger, but more generic, initramfs
 image.  This is important for generic kernels, or if you are switching hardware
 for an installed system.
 
+Generic mode does not include the system configuration files of the host. Use
+`include_system_configs="yes"` together with `hostonly="no"` to get a generic
+initramfs image, which still includes the host configuration (e.g.
+_/etc/crypttab_).
+
 == Dracut on shutdown
 
 On a systemd driven system, the dracut initramfs is also used for the shutdown

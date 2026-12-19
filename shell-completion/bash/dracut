@@ -36,6 +36,7 @@ _dracut() {
             --no-early-microcode --print-cmdline --reproducible --uefi --ukify
             --enhanced-cpio --rebuild --aggressive-strip --hostonly-cmdline
             --no-hostonly-cmdline --no-hostonly-default-device --nofscks
+            --include-system-configs --no-include-system-configs
             --hostonly-i18n --no-hostonly-i18n --lzo --lz4 --no-reproducible
             --no-uefi --no-ukify --no-machineid --version --parallel --printconfig
             '
