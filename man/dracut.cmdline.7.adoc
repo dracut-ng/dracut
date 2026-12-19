@@ -367,7 +367,8 @@ information.
     added explicitly.
 +
 _<keydev>_ identifies the device on which the key file resides. It may
-be the kernel name of the device (should start with "/dev/"), a UUID
+be the kernel name of the device (should start with "/dev/"), a symlink
+to the device created by udev (like "/dev/disk/by-id/..."), a UUID
 (prefixed with "UUID=") or a label (prefix with "LABEL="). You don't
 have to specify a full UUID. Just its beginning will suffice, even if
 its ambiguous. All matching devices will be probed.  This parameter is
