@@ -1610,13 +1610,13 @@ iscsi_in_password:: rd.iscsi.in.password (since version 008)
 
 iscsi_firmware:: rd.iscsi.firmware=0 (since version 008)
 
-rdudevdebug:: rd.udev.udev_log=debug (since version 102)
+rdudevdebug:: rd.udev.log_level=debug (since version 102)
 
-rdudevinfo:: rd.udev.udev_log=info (since version 102)
+rdudevinfo:: rd.udev.log_level=info (since version 102)
 
-rd.udev.debug:: rd.udev.udev_log=debug (since version 102)
+rd.udev.debug:: rd.udev.log_level=debug (since version 102)
 
-rd.udev.info:: rd.udev.udev_log=info (since version 102)
+rd.udev.info:: rd.udev.log_level=info (since version 102)
 
 KEYMAP:: vconsole.keymap (since version 008)
 
