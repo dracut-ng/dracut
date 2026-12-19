@@ -82,8 +82,8 @@ while [ -n "$nbdflags" ]; do
     fsopts=${fsopts:+$fsopts,}$f
 done
 
-getarg ro && nbdrw=ro
-getarg rw && nbdrw=rw
+_rootrw=$(getrootrw)
+[ -n "$_rootrw" ] && nbdrw=$_rootrw
 fsopts=${fsopts:+$fsopts,}${nbdrw}
 
 # XXX better way to wait for the device to be made?
