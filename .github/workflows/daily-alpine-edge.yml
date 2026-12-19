@@ -27,3 +27,4 @@ jobs:
                 61  # the container has no chronyd
                 70 71  # the container has no tgtadm
                 72  # the container has no nbd-server
+                73  # the kernel has no nvme_tcp module
