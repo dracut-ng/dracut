@@ -35,7 +35,6 @@ jobs:
                 container:
                     # kernel-uki-dtbloader in place of kernel-core
                     - fedora:dtbloader-latest
-                    - fedora:rawhide
                     - gentoo:latest
                     - opensuse:latest
                     - void:latest
@@ -96,7 +95,6 @@ jobs:
                       tag: arm
                       timeout: 40
                 container:
-                    - fedora:rawhide
                     - gentoo:latest
                     - opensuse:latest
                     - void:latest

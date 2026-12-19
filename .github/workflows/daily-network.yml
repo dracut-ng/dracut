@@ -34,7 +34,6 @@ jobs:
                       timeout: 60
                 container:
                     - alpine:edge
-                    - fedora:rawhide
                     - opensuse:latest
                 test:
                     - '31'
@@ -48,9 +47,6 @@ jobs:
                     # alpine container does not have systemd
                     - container: alpine:edge
                       test: '61'
-                    # https://github.com/dracut-ng/dracut/issues/2522
-                    - container: fedora:rawhide
-                      test: '60'
         container:
             image: ghcr.io/dracut-ng/${{ matrix.container }}
             options: '--device=/dev/kvm --privileged'
