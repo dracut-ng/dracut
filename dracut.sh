@@ -319,12 +319,27 @@ long_version() {
     echo "dracut $DRACUT_VERSION"
 }
 
-# Fills up host_devs stack variable and makes sure there are no duplicates
+# Fills up host_devs stack variable and makes sure there are no duplicates.
+# With --nowait, the devices are not needed to switch root (e.g. the ESP):
+# what is needed to access them is included, but the initramfs does not wait
+# for them, unless they are also pushed without --nowait.
 push_host_devs() {
-    local _dev
+    local _dev _i _nowait=""
+    if [[ ${1-} == --nowait ]]; then
+        _nowait=1
+        shift
+    fi
     for _dev in "$@"; do
         [[ -z $_dev ]] && continue
-        [[ " ${host_devs[*]} " == *" $_dev "* ]] && continue
+        if [[ $_nowait ]]; then
+            [[ " ${host_devs[*]} " == *" $_dev "* ]] && continue
+            nowait_devs+=("$_dev")
+        else
+            for _i in "${!nowait_devs[@]}"; do
+                [[ ${nowait_devs[_i]} == "$_dev" ]] && unset 'nowait_devs[_i]'
+            done
+            [[ " ${host_devs[*]} " == *" $_dev "* ]] && continue
+        fi
         host_devs+=("$_dev")
     done
 }
@@ -2377,6 +2392,7 @@ declare -A host_fs_types=()
 declare -a host_devs=()
 declare -a root_devs=()
 declare -a swap_devs=()
+declare -a nowait_devs=()
 declare -a user_devs=()
 
 for line in "${fstab_lines[@]}"; do
@@ -2450,6 +2466,13 @@ if [[ ${hostonly-} ]] && [[ $hostonly_default_device != "no" ]]; then
         "/boot/efi" \
         "/boot/zipl" \
         "/efi"; do
+        # the ESP is not needed to switch root: only include what is
+        # needed to access it, e.g. to repair it in the initramfs, but
+        # do not wait for it at boot
+        case $mp in
+            /boot/efi | /efi) _push_opts=(--nowait) ;;
+            *) _push_opts=() ;;
+        esac
         mp=$(readlink -f "${dracutsysrootdir-}$mp")
         mountpoint "$mp" > /dev/null 2>&1 || continue
         _dev=$(find_block_device "$mp")
@@ -2458,17 +2481,17 @@ if [[ ${hostonly-} ]] && [[ $hostonly_default_device != "no" ]]; then
             _bdev=$(readlink -f "/dev/block/$_dev")
             [[ -b $_bdev ]] && _dev=$_bdev
             [[ $mp == "/" ]] && root_devs+=("$_dev")
-            push_host_devs "$_dev"
+            push_host_devs "${_push_opts[@]}" "$_dev"
         fi
         if [[ $(find_mp_fstype "$mp") == btrfs ]]; then
             for i in $(btrfs_devs "$mp"); do
                 [[ $mp == "/" ]] && root_devs+=("$i")
-                push_host_devs "$i"
+                push_host_devs "${_push_opts[@]}" "$i"
             done
         elif [[ $(find_mp_fstype "$mp") == zfs ]]; then
             for i in $(zfs_devs "$(findmnt -n -o SOURCE "$mp")"); do
                 [[ $mp == "/" ]] && root_devs+=("$i")
-                push_host_devs "$i"
+                push_host_devs "${_push_opts[@]}" "$i"
             done
         fi
 
@@ -2535,6 +2558,7 @@ fi
 
 unset m
 unset rest
+unset _push_opts
 
 _get_fs_type() {
     [[ $1 ]] || return
@@ -2579,7 +2603,7 @@ export initdir dracutbasedir \
     omit_drivers mdadmconf lvmconf root_devs \
     use_fstab fstab_lines libdirs fscks nofscks ro_mnt \
     stdloglvl sysloglvl fileloglvl kmsgloglvl logfile \
-    host_fs_types host_devs user_devs swap_devs sshkey add_fstab \
+    host_fs_types host_devs user_devs swap_devs nowait_devs sshkey add_fstab \
     DRACUT_VERSION \
     prefix filesystems drivers \
     hostonly_cmdline loginstall \
