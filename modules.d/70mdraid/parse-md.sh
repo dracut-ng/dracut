@@ -13,8 +13,13 @@ if { [ -z "$MD_UUID" ] && ! getargbool 0 rd.auto; } || ! getargbool 1 rd.md -d -
 else
     # rewrite the md rules to only process the specified raid array
     if [ -n "$MD_UUID" ]; then
-        for f in /etc/udev/rules.d/65-md-incremental*.rules; do
-            [ -e "$f" ] || continue
+        # /usr might be read-only, so write the rewritten rules to
+        # /etc/udev/rules.d, which overrides rules with the same name
+        for f in /etc/udev/rules.d/65-md-incremental*.rules /usr/lib/udev/rules.d/65-md-incremental*.rules /lib/udev/rules.d/65-md-incremental*.rules; do
+            [ -f "$f" ] || continue
+            # an override in /etc (or an already rewritten rule) takes precedence
+            [ "${f%/*}" != /etc/udev/rules.d ] && [ -e "/etc/udev/rules.d/${f##*/}" ] && continue
+            o="/etc/udev/rules.d/${f##*/}"
             while read -r line || [ -n "$line" ]; do
                 if [ "${line%%UUID CHECK}" != "$line" ]; then
                     for uuid in $MD_UUID; do
@@ -30,8 +35,8 @@ else
                 else
                     echo "$line"
                 fi
-            done < "${f}" > "${f}.new"
-            mv "${f}.new" "$f"
+            done < "${f}" > "${o}.new"
+            mv "${o}.new" "$o"
         done
         for uuid in $MD_UUID; do
             uuid="$(expr substr "$uuid" 1 8):$(expr substr "$uuid" 9 8):$(expr substr "$uuid" 17 8):$(expr substr "$uuid" 25 8)"

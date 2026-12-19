@@ -86,6 +86,9 @@ install() {
         {"tls/$DRACUT_ARCH/",tls/,"$DRACUT_ARCH/",}"libkmod.so*" \
         {"tls/$DRACUT_ARCH/",tls/,"$DRACUT_ARCH/",}"libnss_files*"
 
+    # rules generated at runtime (e.g. by the *-genrules.sh scripts) go here
+    inst_dir /etc/udev/rules.d
+
     # Install the hosts local user configurations if enabled.
     if [[ $hostonly ]]; then
         inst_dir "$udevconfdir"
