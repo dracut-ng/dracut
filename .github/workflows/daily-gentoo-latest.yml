@@ -21,12 +21,7 @@ jobs:
             container: gentoo:latest
             variants: network-legacy
             skip: |
-                12 arm  # TEST-12-UEFI is only enabled on arm for Debian, Fedora and Ubuntu
+                12 arm  # no UEFI firmware for QEMU in the container
                 16 arm  # no UEFI firmware for arm64 in run-qemu, which kexec needs
-                31  # not enabled for this container yet
-                61  # not enabled for this container yet
-                70  # not enabled for this container yet
-                71  # not enabled for this container yet
-                72  # not enabled for this container yet
-                73  # not enabled for this container yet
-                74  # not enabled for this container yet
+                61  # the container has no chronyd
+                72  # the client fails with "Invalid nbd device target"

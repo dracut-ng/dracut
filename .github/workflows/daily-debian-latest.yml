@@ -20,7 +20,5 @@ jobs:
         with:
             container: debian:latest
             skip: |
-                45  # requires systemd >= v258
-                46  # requires systemd >= v258
+                45 46  # requires systemd >= v258
                 61  # https://github.com/dracut-ng/dracut/issues/2992
-                74  # not enabled for this container yet

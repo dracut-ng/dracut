@@ -21,6 +21,5 @@ jobs:
             container: ubuntu:rolling
             variants: systemd-networkd hostonlystrict omitsystemd
             skip: |
-                74  # not enabled for this container yet
                 82 hostonlystrict  # https://github.com/dracut-ng/dracut/issues/2061
                 83  # cpio is not installed on Debian/Ubuntu

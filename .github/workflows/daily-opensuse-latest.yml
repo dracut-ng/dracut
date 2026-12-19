@@ -21,8 +21,6 @@ jobs:
             container: opensuse:latest
             variants: network-legacy
             skip: |
-                12 arm  # TEST-12-UEFI is only enabled on arm for Debian, Fedora and Ubuntu
+                12 arm  # no UEFI firmware for QEMU in the container
                 16 arm  # the kernel booted by "kexec -e" crashes early with an undefined instruction under QEMU TCG
-                70  # not enabled for this container yet
-                71  # not enabled for this container yet
-                74  # not enabled for this container yet
+                74  # dracut cannot install systemd-networkd, which systemd-storagetm needs

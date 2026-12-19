@@ -21,22 +21,7 @@ jobs:
             container: void:latest
             variants: zfs
             skip: |
-                12 arm  # TEST-12-UEFI is only enabled on arm for Debian, Fedora and Ubuntu
+                12 arm  # no UEFI firmware for QEMU in the container
                 15  # https://github.com/void-linux/void-packages/issues/62317
-                31  # not enabled for this container yet
-                40  # the container does not have systemd
-                41  # the container does not have systemd
-                42  # the container does not have systemd
-                43  # the container does not have systemd
-                44  # the container does not have systemd
-                45  # the container does not have systemd
-                46  # the container does not have systemd
-                47  # the container does not have systemd
-                48  # the container does not have systemd
-                60  # not enabled for this container yet
-                61  # not enabled for this container yet
-                70  # not enabled for this container yet
-                71  # not enabled for this container yet
-                72  # not enabled for this container yet
-                73  # not enabled for this container yet
-                74  # not enabled for this container yet
+                40 41 42 43 44 45 46 47 48 61 74  # the container has no systemd
+                70 71 72  # the client does not get its root over the network

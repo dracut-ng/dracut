@@ -21,5 +21,4 @@ jobs:
             container: ubuntu:devel
             variants: systemd-networkd
             skip: |
-                74  # not enabled for this container yet
                 83  # cpio is not installed on Debian/Ubuntu

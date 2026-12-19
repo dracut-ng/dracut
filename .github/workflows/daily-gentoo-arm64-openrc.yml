@@ -21,22 +21,8 @@ jobs:
             container: gentoo:arm64-openrc
             architectures: arm  # gentoo:arm64-openrc is only available on arm
             skip: |
-                12  # not enabled for this container yet
+                12  # no UEFI firmware for QEMU in the container
                 16  # no UEFI firmware for arm64 in run-qemu, which kexec needs
-                31  # not enabled for this container yet
-                40  # the container does not have systemd
-                41  # the container does not have systemd
-                42  # the container does not have systemd
-                43  # the container does not have systemd
-                44  # the container does not have systemd
-                45  # the container does not have systemd
-                46  # the container does not have systemd
-                47  # the container does not have systemd
-                48  # the container does not have systemd
-                60  # not enabled for this container yet
-                61  # not enabled for this container yet
-                70  # not enabled for this container yet
-                71  # not enabled for this container yet
-                72  # not enabled for this container yet
-                73  # not enabled for this container yet
-                74  # not enabled for this container yet
+                40 41 42 44 45 46 47 48 74  # the container has no systemd
+                61  # the container has no chronyd
+                72  # the client fails with "Invalid nbd device target"

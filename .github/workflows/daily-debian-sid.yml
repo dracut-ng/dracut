@@ -20,5 +20,4 @@ jobs:
         with:
             container: debian:sid
             skip: |
-                74  # not enabled for this container yet
                 83  # cpio is not installed on Debian/Ubuntu

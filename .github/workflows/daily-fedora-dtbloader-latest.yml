@@ -21,23 +21,6 @@ jobs:
             container: fedora:dtbloader-latest
             architectures: arm  # fedora:dtbloader-latest is only available on arm
             skip: |
-                31  # not enabled for this container yet
-                40  # not enabled for this container yet
-                41  # not enabled for this container yet
-                42  # not enabled for this container yet
-                43  # not enabled for this container yet
-                44  # not enabled for this container yet
-                45  # not enabled for this container yet
-                46  # not enabled for this container yet
-                47  # not enabled for this container yet
-                48  # not enabled for this container yet
-                60  # not enabled for this container yet
-                61  # not enabled for this container yet
-                70  # not enabled for this container yet
-                71  # not enabled for this container yet
-                72  # not enabled for this container yet
-                73  # not enabled for this container yet
-                74  # not enabled for this container yet
-                80  # not enabled for this container yet
-                82  # not enabled for this container yet
-                83  # not enabled for this container yet
+                41  # https://github.com/systemd/mkosi/issues/4538
+                48  # times out waiting for /dev/disk/by-id/scsi-0QEMU_QEMU_HARDDISK_root
+                74  # dracut cannot install systemd-networkd, which systemd-storagetm needs
