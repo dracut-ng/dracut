@@ -103,6 +103,61 @@ on the command line:
 # dracut -o "multipath lvm" no-multipath-lvm.img
 ----
 
+== Combining Configuration Directories
+Besides the configuration files in _/etc/dracut.conf.d_ and
+_/usr/lib/dracut/dracut.conf.d_, which are always read, dracut can read
+additional configuration directories that are only used when requested with
+the `--add-confdir` option. dracut ships a few of them in
+_/usr/lib/dracut/dracut.conf.d_:
+
+[horizontal]
+_generic_:: build a generic image (`hostonly="no"`)
+_hostonly_:: build a host-only image (`hostonly="yes"`)
+_no-network_:: omit network support
+_rescue_:: build a generic rescue image
+_fips_:: add FIPS support
+_ima_:: add IMA support
+
+The option can be specified multiple times to combine these directories. For
+example, a generic image without network support can be created with:
+
+[,console]
+----
+# dracut --add-confdir generic --add-confdir no-network initramfs-generic.img
+----
+
+A name that is not an existing directory is looked up as a subdirectory of
+_/etc/dracut.conf.d_ first and of _/usr/lib/dracut/dracut.conf.d_ second.
+Subdirectories of _/etc/dracut.conf.d_ are not read unless requested, so they
+can hold your own combinations. For example, with
+_/etc/dracut.conf.d/minimal/10-minimal.conf_ containing:
+
+----
+omit_dracutmodules+=" plymouth i18n "
+----
+
+a small generic image without network support, boot splash, keyboard layouts
+and console fonts can be created with:
+
+[,console]
+----
+# dracut --add-confdir generic --add-confdir no-network --add-confdir minimal \
+    initramfs-minimal.img
+----
+
+All *.conf files from _/etc/dracut.conf.d_, the additional directories and
+_/usr/lib/dracut/dracut.conf.d_ are sorted by their file name and read in that
+order. If the same file name exists in several directories, only the file from
+the first directory in this list is read, and the additional directories are
+used in the order they are given on the command line. Because the files are
+read by name and not by directory, your regular configuration still applies
+and can override the additional directories. For example, a file
+_/etc/dracut.conf.d/50-hostonly.conf_ containing `hostonly="yes"` is read
+after _generic/11-generic.conf_ and turns the generic image into a host-only
+one. Command line options override all configuration files, so use
+`--no-hostonly` if the image must be generic regardless of the local
+configuration.
+
 == Adding Kernel Modules
 If you need a special kernel module in the initramfs, which is not
 automatically picked up by dracut, you have the use the --add-drivers option
