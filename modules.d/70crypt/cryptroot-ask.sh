@@ -107,6 +107,10 @@ while [ $# -gt 0 ]; do
             exit 0
             ;;
         allow-discards)
+            warn "crypttab option 'allow-discards' for $luksname is deprecated, use 'discard' instead."
+            allowdiscards="--allow-discards"
+            ;;
+        discard)
             allowdiscards="--allow-discards"
             ;;
         header=*)
