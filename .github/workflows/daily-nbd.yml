@@ -33,7 +33,6 @@ jobs:
                       tag: arm
                       timeout: 40
                 container:
-                    - fedora:latest
                     - opensuse:latest
                 test:
                     - '72'

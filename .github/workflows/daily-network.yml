@@ -34,7 +34,6 @@ jobs:
                       timeout: 60
                 container:
                     - alpine:edge
-                    - fedora:latest
                     - fedora:rawhide
                     - opensuse:latest
                 test:

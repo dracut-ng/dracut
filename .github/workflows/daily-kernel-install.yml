@@ -27,7 +27,6 @@ jobs:
             matrix:
                 container:
                     - alpine:edge
-                    - fedora:latest
                     - fedora:rawhide
                     - gentoo:latest
                     - opensuse:latest
@@ -55,7 +54,6 @@ jobs:
             fail-fast: false
             matrix:
                 container:
-                    - fedora:latest
                     # kernel-uki-dtbloader in place of kernel-core
                     - fedora:dtbloader-latest
                     - fedora:rawhide

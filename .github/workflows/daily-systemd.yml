@@ -34,7 +34,6 @@ jobs:
                       timeout: 20
                 container:
                     - azurelinux:latest
-                    - fedora:latest
                     - fedora:rawhide
                     - centos:latest
                     - gentoo:latest
