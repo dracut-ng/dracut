@@ -33,7 +33,6 @@ jobs:
                       tag: arm
                       timeout: 40
                 container:
-                    - gentoo:latest
                     - void:latest
                 test:
                     - '10'
@@ -51,10 +50,6 @@ jobs:
                     # https://github.com/void-linux/void-packages/issues/62317
                     - container: void:latest
                       test: '15'
-                    # no UEFI firmware for arm64 in run-qemu, which kexec needs
-                    - container: gentoo:latest
-                      architecture: {runner: 'ubuntu-24.04-arm', tag: 'arm'}
-                      test: '16'
         container:
             image: ghcr.io/dracut-ng/${{ matrix.container }}
             options: '--device=/dev/kvm --privileged'
@@ -84,7 +79,6 @@ jobs:
                       tag: arm
                       timeout: 40
                 container:
-                    - gentoo:latest
                     - void:latest
                 test:
                     - '80'

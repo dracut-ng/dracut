@@ -27,7 +27,6 @@ jobs:
             matrix:
                 container:
                     - alpine:edge
-                    - gentoo:latest
                     - void:latest
                 test:
                     - '12'

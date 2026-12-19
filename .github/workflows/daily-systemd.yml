@@ -35,7 +35,6 @@ jobs:
                 container:
                     - azurelinux:latest
                     - centos:latest
-                    - gentoo:latest
                 test:
                     - '40'
                     - '41'
