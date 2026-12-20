@@ -244,9 +244,8 @@ write_fs_tab() {
         fi
     fi
 
-    if ! grep -q "$_root /sysroot" /etc/fstab; then
-        echo "$_root /sysroot $_rootfstype $_rootflags $_fspassno 0" >> /etc/fstab
-    fi
+    ! grep -q "$_root /sysroot" /etc/fstab || return 0
+    echo "$_root /sysroot $_rootfstype $_rootflags $_fspassno 0" >> /etc/fstab
 
     if type systemctl > /dev/null 2> /dev/null; then
         systemctl daemon-reload
