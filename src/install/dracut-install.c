@@ -827,13 +827,17 @@ static char *expand_runpath(const char *input, const char *src, const Elf64_Ehdr
                 size_t prefix_len = offset + rmatch[0].rm_so;
                 size_t suffix_len = strlen(current) - (offset + rmatch[0].rm_eo);
 
-                char *replaced = realloc(result, prefix_len + varval_len + suffix_len + 1);
+                char *replaced = malloc(prefix_len + varval_len + suffix_len + 1);
                 if (!replaced)
                         goto oom;
 
+                /* After the first expansion, current points into result, so
+                   only free result once everything has been copied out. */
+                memcpy(replaced, current, prefix_len);
+                memcpy(replaced + prefix_len, varval, varval_len);
+                strcpy(replaced + prefix_len + varval_len, current + offset + rmatch[0].rm_eo);
+                free(result);
                 result = replaced;
-                strcpy(result + prefix_len, varval);
-                strcpy(result + prefix_len + varval_len, current + offset + rmatch[0].rm_eo);
 
                 current = result;
                 offset = prefix_len + varval_len;
