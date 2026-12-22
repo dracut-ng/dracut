@@ -142,6 +142,10 @@ jobs:
                     - '46'
                     - '47'
                     - '48'
+                exclude:
+                    # https://github.com/systemd/mkosi/issues/4538
+                    - container: fedora:latest
+                      test: '41'
         container:
             image: ghcr.io/dracut-ng/${{ matrix.container }}
             options: '--device=/dev/kvm --privileged'
