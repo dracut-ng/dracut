@@ -233,9 +233,16 @@ container. (default=unset)
 A storage argument sets up a storage device that is not set up at all without
 it, unless `rd.auto` is given on the kernel command line:
 `rd.luks.uuid=` (crypt), `rd.md.uuid=` (mdraid), `rd.dm.uuid=` (dmraid) and
-`rd.cio_accept=` (cio_ignore). It only describes the devices of the host, so
-it is also correct in a chroot, as long as the chroot is the system the
-initramfs is built for.
+`rd.cio_accept=` (cio_ignore). For storage that is reached over the network,
+these are the arguments that connect to it, together with the network
+configuration that is needed for that: `netroot=iscsi:`,
+`rd.iscsi.initiator=`, `rd.iscsi.firmware=` and `rd.iscsi.ibft=` (iscsi),
+`fcoe=` and `ifname=` (fcoe), `rd.nvmf.discover=`, `rd.nvmf.hostnqn=`,
+`rd.nvmf.hostid=` and `rd.nvmf.nm=` (nvmf), and `ip=` and `rd.neednet=1`.
+A storage argument describes the devices of the host, or for network storage
+the host itself (initiator name, network interfaces, NVMe host NQN), so it is
+also correct in a chroot, as long as the chroot is the system the initramfs is
+built for.
 +
 The other arguments stay with **hostonly_cmdline**: the ones that use a
 device, such as `root=`, `rootflags=`, `resume=` and `rd.zipl=`, and the ones
@@ -453,7 +460,7 @@ This configuration option applies only to kernel-install.
 For systems that use the ++nvmf++ module for booting from NVMe over Fabrics
 (NVMeoF), specify how to set command line options for NVMe subsystems that are
 listed in the NVMe Boot Firmware Table (NBFT). This option only has an effect
-if ++hostonly_cmdline++ is set to ++yes++.  If set to ++static++, generate
+if ++hostonly_storage++ is set to ++yes++.  If set to ++static++, generate
 cmdline entries for all NVMe subsystems detected while the initramfs was
 built. If set to ++nbft++, don't generate any entries for NVMe subsystems using
 the ++tcp++ transport (i.e. rely on NBFT parsing for detecting NVMe subsystems

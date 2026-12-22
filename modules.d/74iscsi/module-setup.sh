@@ -197,7 +197,7 @@ install() {
     fi
 
     # Detect iBFT and perform mandatory steps
-    if [[ $hostonly_cmdline == "yes" ]]; then
+    if [[ $hostonly_storage == "yes" ]]; then
         local _iscsiconf
         _iscsiconf=$(cmdline)
         [[ $_iscsiconf ]] && printf "%s\n" "$_iscsiconf" >> "${initdir}/etc/cmdline.d/20-iscsi.conf"

@@ -443,8 +443,9 @@ Default:
     generated initrd. These are the initrd arguments without which
     a storage device of the host is not set up at boot at all, unless _rd.auto_
     is given on the kernel command line: _rd.luks.uuid=_, _rd.md.uuid=_,
-    _rd.dm.uuid=_ and _rd.cio_accept=_. See **hostonly_storage** in
-    *dracut.conf*(5).
+    _rd.dm.uuid=_ and _rd.cio_accept=_, and for iSCSI, FCoE and NVMe over
+    Fabrics, the arguments that connect to the storage. See
+    **hostonly_storage** in *dracut.conf*(5).
     If neither this option nor **--no-hostonly-storage** is given, it
     follows **--hostonly-cmdline** or **--no-hostonly-cmdline** if one of them
     is configured, and is otherwise enabled in host-only mode, also inside a

@@ -201,7 +201,8 @@ Creates initial ramdisk images for preloading modules
                          in the initramfs.
   --hostonly-storage    Store the kernel command line arguments without
                          which the host's storage devices are not set up
-                         at boot (LUKS, MD RAID, ...) in the initramfs.
+                         at boot (LUKS, MD RAID, iSCSI, ...) in the
+                         initramfs.
   --no-hostonly-storage Do not store the kernel command line arguments
                          without which the host's storage devices are not
                          set up at boot.
@@ -1450,8 +1451,9 @@ if type -P systemd-detect-virt &> /dev/null && container=$(systemd-detect-virt -
 fi
 
 # Storage arguments set up a storage device that is not set up at all without
-# them, unless rd.auto is given: rd.luks.uuid=, rd.md.uuid=, rd.dm.uuid= and
-# rd.cio_accept=. They describe the devices of the system the initramfs is
+# them, unless rd.auto is given: rd.luks.uuid=, rd.md.uuid=, rd.dm.uuid=,
+# rd.cio_accept=, and the arguments that connect to iSCSI, FCoE and NVMe over
+# Fabrics storage. They describe the devices of the system the initramfs is
 # built for, like the rest of a host-only initramfs, so unlike root= and
 # resume= they are also stored in a chroot. In a container, the initramfs is
 # usually built for another system, and dracut only sees the hardware of the
