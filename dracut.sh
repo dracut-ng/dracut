@@ -1460,12 +1460,10 @@ fi
 # build system, so they are not stored there by default. Arguments that only
 # narrow down or speed up an activation that happens anyway (rd.lvm.lv=,
 # rd.lunmask=, rd.driver.pre=) stay with hostonly_cmdline, so that the boot
-# loader can still choose another root device. An explicitly configured
-# hostonly_cmdline keeps controlling them, as before the split.
+# loader can still choose another root device. A configured
+# hostonly_cmdline="yes" still stores all arguments.
 if ! [[ $hostonly_storage ]]; then
-    if [[ $hostonly_cmdline ]]; then
-        hostonly_storage=$hostonly_cmdline
-    elif [[ ${hostonly-} ]] && ! [[ $in_container ]]; then
+    if [[ $hostonly_cmdline == "yes" ]] || { [[ ${hostonly-} ]] && ! [[ $in_container ]]; }; then
         hostonly_storage="yes"
     fi
 fi

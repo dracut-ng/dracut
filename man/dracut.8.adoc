@@ -446,9 +446,8 @@ Default:
     _rd.dm.uuid=_ and _rd.cio_accept=_, and for iSCSI, FCoE and NVMe over
     Fabrics, the arguments that connect to the storage. See
     **hostonly_storage** in *dracut.conf*(5).
-    If neither this option nor **--no-hostonly-storage** is given, it
-    follows **--hostonly-cmdline** or **--no-hostonly-cmdline** if one of them
-    is configured, and is otherwise enabled in host-only mode, also inside a
+    If neither this option nor **--no-hostonly-storage** is given, it is
+    enabled with **--hostonly-cmdline**, and in host-only mode, also inside a
     chroot, but not inside a container.
 
 **--no-hostonly-storage**::
