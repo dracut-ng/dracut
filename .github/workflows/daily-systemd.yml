@@ -78,6 +78,11 @@ jobs:
                     # TEST-46-SYSTEMD-SYSEXT requires systemd >= v258
                     - container: debian:latest
                       test: '46'
+                    # https://github.com/systemd/mkosi/issues/4538
+                    - container: fedora:latest
+                      test: '41'
+                    - container: fedora:rawhide
+                      test: '41'
         container:
             image: ghcr.io/dracut-ng/${{ matrix.container }}
             options: '--device=/dev/kvm --privileged'
