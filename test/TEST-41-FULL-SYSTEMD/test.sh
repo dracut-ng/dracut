@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# CI variants: hostonlystrict
 set -eu
 
 # shellcheck disable=SC2034
