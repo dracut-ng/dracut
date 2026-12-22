@@ -54,6 +54,9 @@ jobs:
                     # alpine container does not have systemd
                     - container: alpine:edge
                       test: '61'
+                    # the alpine kernel has no nvme_tcp module
+                    - container: alpine:edge
+                      test: '73'
                     # arch container does not support arm
                     - container: arch:latest
                       architecture: {runner: 'ubuntu-24.04-arm', tag: 'arm'}
