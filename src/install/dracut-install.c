@@ -835,7 +835,7 @@ static char *expand_runpath(const char *input, const char *src, const Elf64_Ehdr
                    only free result once everything has been copied out. */
                 memcpy(replaced, current, prefix_len);
                 memcpy(replaced + prefix_len, varval, varval_len);
-                strcpy(replaced + prefix_len + varval_len, current + offset + rmatch[0].rm_eo);
+                memcpy(replaced + prefix_len + varval_len, current + offset + rmatch[0].rm_eo, suffix_len + 1);
                 free(result);
                 result = replaced;
 
