@@ -217,9 +217,15 @@ WARNING: If chrooted to another root other than the real root device, use
 `--fstab` and provide a valid _/etc/fstab_.
 
 *hostonly_cmdline=*"__{yes|no}__"::
-Store host-specific kernel command-line arguments in the initramfs when
-set to "yes". If left unset, it automatically enables when **hostonly="yes"**
-(unless running inside a chroot or inside a container). (default=unset)
+Store host-specific kernel command-line arguments, such as `root=`,
+`rootflags=` and `resume=`, in the initramfs when set to "yes". (default=no)
++
+These arguments belong to the boot loader or the UKI, or are found by
+systemd-gpt-auto-generator. A copy in the initramfs goes stale when they
+change, and it is wrong when dracut runs in a chroot or a container. Up to
+dracut 113, they were stored by default in host-only mode, except inside a
+chroot or a container. dracut warns when the kernel command line has no
+`root=` and this option is not set.
 +
 The storage arguments are controlled by **hostonly_storage** instead.
 

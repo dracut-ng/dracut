@@ -1468,14 +1468,17 @@ if ! [[ $hostonly_storage ]]; then
     fi
 fi
 
-if [[ ${hostonly-} ]] && ! [[ $hostonly_cmdline ]]; then
-    if [[ $in_container ]]; then
-        # Disable hostonly-cmdline by default in hostonly mode when container detected
-        hostonly_cmdline="no"
-    elif ! is_chroot; then
-        # Enable hostonly-cmdline by default in hostonly mode (unless in chroot)
-        hostonly_cmdline="yes"
+# root=, resume= and the other boot parameters belong to the boot loader or
+# the UKI, or are found by systemd-gpt-auto-generator. A copy in the initramfs
+# goes stale when they change, and is wrong when dracut runs in a chroot or a
+# container, so do not store them by default.
+if ! [[ $hostonly_cmdline ]]; then
+    # Up to dracut 113, they were stored by default in host-only mode, unless
+    # in a chroot or a container: warn below where this changes something.
+    if [[ ${hostonly-} ]] && ! [[ $in_container ]] && ! is_chroot; then
+        hostonly_cmdline_was_default="yes"
     fi
+    hostonly_cmdline="no"
 fi
 
 case $hostonly_mode in
@@ -2190,6 +2193,17 @@ force_drivers=${force_drivers//-/_}
 omit_drivers=${omit_drivers//-/_}
 
 ((${#kernel_cmdline_l[@]})) && kernel_cmdline+=" ${kernel_cmdline_l[*]} "
+
+if [[ ${hostonly_cmdline_was_default-} ]]; then
+    if [[ -r /proc/cmdline ]] && ! [[ " $(< /proc/cmdline) " == *[[:space:]]root=* ]]; then
+        dwarning "The kernel command line has no root=, and dracut no longer stores root= in the initramfs by default."
+        dwarning 'Make sure that the boot loader passes root=, or that systemd-gpt-auto-generator can find the root partition, or set hostonly_cmdline="yes".'
+    fi
+    if [[ $uefi == yes ]] && ! [[ $kernel_cmdline ]]; then
+        dwarning "The UKI gets no .cmdline section, as hostonly_cmdline is no longer enabled by default."
+        dwarning 'Make sure that the boot loader passes root=, or set kernel_cmdline or hostonly_cmdline="yes".'
+    fi
+fi
 
 omit_drivers_corrected=""
 for d in $omit_drivers; do
