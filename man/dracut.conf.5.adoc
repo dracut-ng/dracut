@@ -251,6 +251,11 @@ that only narrow down or speed up an activation that happens anyway, such as
 LVM volume groups are activated, so the boot loader can choose any root
 device on LVM.
 +
+The storage arguments are only stored in the initramfs, not in the `.cmdline`
+section of a UKI, where systemd would see them, too: for example,
+systemd-cryptsetup-generator skips all crypttab entries that are not listed
+with `rd.luks.uuid=` on the kernel command line.
++
 The storage arguments also limit the activation to the devices they name. To
 boot from another LUKS device or RAID array than the ones found when the
 initramfs was built, add its `rd.luks.uuid=` or `rd.md.uuid=`, or `rd.auto`, to

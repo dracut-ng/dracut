@@ -243,7 +243,7 @@ nvmf_has_fabrics_conf() {
 }
 
 if getargbool 0 rd.nvmf.nostatic; then
-    rm -f /etc/cmdline.d/20-nvmf-args.conf
+    rm -f /etc/cmdline.d/20-nvmf-args.storage.conf
     nvmf_remove_static_config
 fi
 

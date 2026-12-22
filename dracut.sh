@@ -3565,6 +3565,11 @@ if [[ $uefi == yes ]]; then
         if [ -d "$initdir/etc/cmdline.d" ]; then
             for conf in "$initdir"/etc/cmdline.d/*.conf; do
                 [ -e "$conf" ] || continue
+                # The storage arguments are read from etc/cmdline.d in the
+                # initramfs. In .cmdline, systemd would see them, too, and e.g.
+                # systemd-cryptsetup-generator would skip all crypttab entries
+                # that are not listed with rd.luks.uuid=.
+                [[ $conf == *.storage.conf ]] && continue
                 printf "%s " "$(< "$conf")" >> "$uefi_outdir/cmdline.txt"
             done
         elif [ -e "/proc/cmdline" ]; then

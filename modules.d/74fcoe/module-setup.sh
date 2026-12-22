@@ -109,7 +109,7 @@ install() {
     if [[ $hostonly_storage == "yes" ]]; then
         local _fcoeconf
         _fcoeconf=$(cmdline)
-        [[ $_fcoeconf ]] && printf "%s\n" "$_fcoeconf" >> "${initdir}/etc/cmdline.d/20-fcoe.conf"
+        [[ $_fcoeconf ]] && printf "%s\n" "$_fcoeconf" >> "${initdir}/etc/cmdline.d/20-fcoe.storage.conf"
     fi
 
     if [[ $hostonly ]]; then

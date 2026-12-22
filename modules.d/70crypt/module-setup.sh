@@ -80,7 +80,7 @@ install() {
     if [[ $hostonly_storage == "yes" ]]; then
         local _cryptconf
         _cryptconf=$(cmdline)
-        [[ $_cryptconf ]] && printf "%s\n" "$_cryptconf" >> "${initdir}/etc/cmdline.d/20-crypt.conf"
+        [[ $_cryptconf ]] && printf "%s\n" "$_cryptconf" >> "${initdir}/etc/cmdline.d/20-crypt.storage.conf"
     fi
 
     inst_hook cmdline 30 "$moddir/parse-crypt.sh"

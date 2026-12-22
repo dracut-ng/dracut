@@ -200,7 +200,7 @@ install() {
     if [[ $hostonly_storage == "yes" ]]; then
         local _iscsiconf
         _iscsiconf=$(cmdline)
-        [[ $_iscsiconf ]] && printf "%s\n" "$_iscsiconf" >> "${initdir}/etc/cmdline.d/20-iscsi.conf"
+        [[ $_iscsiconf ]] && printf "%s\n" "$_iscsiconf" >> "${initdir}/etc/cmdline.d/20-iscsi.storage.conf"
     fi
 
     inst_hook cmdline 90 "$moddir/parse-iscsiroot.sh"
