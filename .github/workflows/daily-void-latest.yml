@@ -1,0 +1,27 @@
+---
+name: Daily Tests - void:latest
+
+on:  # yamllint disable-line rule:truthy
+    schedule:
+        - cron: '00 08 * * *'   # every day at 08:00 UTC
+
+    # Allows you to run this workflow manually from the Actions tab
+    workflow_dispatch:
+
+    pull_request:
+        paths:
+            - '.github/workflows/daily-void-latest.yml'
+            - '.github/workflows/daily.yml'
+            - '.github/ci_matrix.py'
+
+jobs:
+    daily:
+        uses: ./.github/workflows/daily.yml
+        with:
+            container: void:latest
+            variants: zfs
+            skip: |
+                12 arm  # no UEFI firmware for QEMU in the container
+                15  # https://github.com/void-linux/void-packages/issues/62317
+                40 41 42 43 44 45 46 47 48 61 74  # the container has no systemd
+                70 71 72  # the client does not get its root over the network

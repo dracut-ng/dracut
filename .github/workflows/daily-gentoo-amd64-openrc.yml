@@ -1,0 +1,27 @@
+---
+name: Daily Tests - gentoo:amd64-openrc
+
+on:  # yamllint disable-line rule:truthy
+    schedule:
+        - cron: '00 08 * * *'   # every day at 08:00 UTC
+
+    # Allows you to run this workflow manually from the Actions tab
+    workflow_dispatch:
+
+    pull_request:
+        paths:
+            - '.github/workflows/daily-gentoo-amd64-openrc.yml'
+            - '.github/workflows/daily.yml'
+            - '.github/ci_matrix.py'
+
+jobs:
+    daily:
+        uses: ./.github/workflows/daily.yml
+        with:
+            container: gentoo:amd64-openrc
+            architectures: amd  # gentoo:amd64-openrc is only available on amd
+            skip: |
+                40 41 42 44 45 46 47 48 74  # the container has no systemd
+                61  # the container has no chronyd
+                70  # the client does not get its root over the network
+                72  # the client fails with "Invalid nbd device target"
