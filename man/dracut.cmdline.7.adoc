@@ -164,6 +164,9 @@ Misc
     The default is 180 seconds. After 2/3 of the time, degraded raids are force
     started. If you have hardware, which takes a very long time to announce its
     drives, you might want to extend this value.
+    The devices that are named by _rd.luks.uuid=_ or _rd.md.uuid=_ are waited
+    for this long, too. If they do not show up, dracut warns and continues to
+    boot, as long as the root filesystem can be mounted.
     Requires the dracut 'initqueue' module.
 
 **rd.timeout=**__<seconds>__::
