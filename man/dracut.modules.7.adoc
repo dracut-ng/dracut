@@ -181,8 +181,17 @@ Module should only read (and not write) these variables.
  * `$hostonly` (could be an empty string)
  * `$hostonly_mode` (could be an empty string)
  * `$hostonly_cmdline` (not an empty string)
+ * `$hostonly_storage` (could be an empty string)
  * `$moddir` (not an empty string)
  * `$hookdir` (not an empty string)
+
+A module that stores kernel command line arguments in _etc/cmdline.d_ checks
+`$hostonly_storage` for storage arguments, without which the device is not set
+up at all unless `rd.auto` is given (for example
+`rd.md.uuid=`), and `$hostonly_cmdline` for all other arguments, including
+boot parameters such as `root=` and arguments that only narrow down an
+activation that happens anyway (for example `rd.lvm.lv=`). See
+**hostonly_storage** in *dracut.conf*(5).
 
 First we create a check() function, which just exits with 0 indicating that this
 module should be included by default.

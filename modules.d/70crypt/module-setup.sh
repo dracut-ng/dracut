@@ -77,7 +77,7 @@ cmdline() {
 # called by dracut
 install() {
 
-    if [[ $hostonly_cmdline == "yes" ]]; then
+    if [[ $hostonly_storage == "yes" ]]; then
         local _cryptconf
         _cryptconf=$(cmdline)
         [[ $_cryptconf ]] && printf "%s\n" "$_cryptconf" >> "${initdir}/etc/cmdline.d/20-crypt.conf"

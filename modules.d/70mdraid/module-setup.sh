@@ -70,7 +70,7 @@ install() {
     inst partx /sbin/partx
     inst mdadm /sbin/mdadm
 
-    if [[ $hostonly_cmdline == "yes" ]]; then
+    if [[ $hostonly_storage == "yes" ]]; then
         local _raidconf
         _raidconf=$(cmdline)
         [[ $_raidconf ]] && printf "%s\n" "$_raidconf" >> "${initdir}/etc/cmdline.d/20-mdraid.conf"

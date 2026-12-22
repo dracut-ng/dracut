@@ -199,6 +199,12 @@ Creates initial ramdisk images for preloading modules
                          are doing.
   --hostonly-cmdline    Store kernel command line arguments needed
                          in the initramfs.
+  --hostonly-storage    Store the kernel command line arguments without
+                         which the host's storage devices are not set up
+                         at boot (LUKS, MD RAID, ...) in the initramfs.
+  --no-hostonly-storage Do not store the kernel command line arguments
+                         without which the host's storage devices are not
+                         set up at boot.
   --no-hostonly-cmdline Do not store kernel command line arguments needed
                          in the initramfs.
   --no-hostonly-default-device
@@ -467,6 +473,8 @@ rearrange_params() {
             --long hostonly-mode: \
             --long hostonly-cmdline \
             --long no-hostonly-cmdline \
+            --long hostonly-storage \
+            --long no-hostonly-storage \
             --long no-hostonly-default-device \
             --long persistent-policy: \
             --long fstab \
@@ -602,6 +610,7 @@ fscks=
 fstab_lines=()
 fw_dir=
 hostonly_cmdline=
+hostonly_storage=
 kernel_only=
 kmsgloglvl=
 libdirs=
@@ -910,6 +919,12 @@ while :; do
                 --no-hostonly-cmdline)
                     hostonly_cmdline_l="no"
                     ;;
+                --hostonly-storage)
+                    hostonly_storage_l="yes"
+                    ;;
+                --no-hostonly-storage)
+                    hostonly_storage_l="no"
+                    ;;
                 --no-hostonly-default-device)
                     hostonly_default_device="no"
                     ;;
@@ -1189,6 +1204,7 @@ drivers_dir="${drivers_dir%"${drivers_dir##*[!/]}"}"
 [[ $prefix == "/" ]] && unset prefix
 [[ $hostonly_l ]] && hostonly=$hostonly_l
 [[ $hostonly_cmdline_l ]] && hostonly_cmdline=$hostonly_cmdline_l
+[[ $hostonly_storage_l ]] && hostonly_storage=$hostonly_storage_l
 [[ $hostonly_mode_l ]] && hostonly_mode=$hostonly_mode_l
 # shellcheck disable=SC2034
 [[ $i18n_install_all_l ]] && i18n_install_all=$i18n_install_all_l
@@ -1431,6 +1447,23 @@ if type -P systemd-detect-virt &> /dev/null && container=$(systemd-detect-virt -
     export DRACUT_NO_MKNOD=1
     dinfo "Detected $container container."
     in_container="yes"
+fi
+
+# Storage arguments set up a storage device that is not set up at all without
+# them, unless rd.auto is given: rd.luks.uuid=, rd.md.uuid=, rd.dm.uuid= and
+# rd.cio_accept=. They describe the devices of the system the initramfs is
+# built for, like the rest of a host-only initramfs, so unlike root= and
+# resume= they are also stored in a chroot or a container. Arguments that only
+# narrow down or speed up an activation that happens anyway (rd.lvm.lv=,
+# rd.lunmask=, rd.driver.pre=) stay with hostonly_cmdline, so that the boot
+# loader can still choose another root device. An explicitly configured
+# hostonly_cmdline keeps controlling them, as before the split.
+if ! [[ $hostonly_storage ]]; then
+    if [[ $hostonly_cmdline ]]; then
+        hostonly_storage=$hostonly_cmdline
+    elif [[ ${hostonly-} ]]; then
+        hostonly_storage="yes"
+    fi
 fi
 
 if [[ ${hostonly-} ]] && ! [[ $hostonly_cmdline ]]; then
@@ -2608,7 +2641,7 @@ export initdir dracutbasedir \
     host_fs_types host_devs user_devs swap_devs nowait_devs sshkey add_fstab \
     DRACUT_VERSION \
     prefix filesystems drivers \
-    hostonly_cmdline loginstall \
+    hostonly_cmdline hostonly_storage loginstall \
     squashdir squash_compress
 
 if [[ $printconfig ]]; then
@@ -2623,6 +2656,7 @@ if [[ $printconfig ]]; then
         fscks \
         fw_dir \
         hostonly_cmdline \
+        hostonly_storage \
         initrdname \
         kernel_only \
         kmsgloglvl \
@@ -3082,7 +3116,7 @@ if ! (echo "$PARMS_TO_STORE" > "$initdir"/lib/dracut/build-parameter.txt); then
     exit 1
 fi
 
-if [[ $hostonly_cmdline == "yes" ]]; then
+if [[ $hostonly_cmdline == "yes" ]] || [[ $hostonly_storage == "yes" ]]; then
     unset _stored_cmdline
     if [[ -d $initdir/etc/cmdline.d ]]; then
         dinfo "Stored kernel commandline:"

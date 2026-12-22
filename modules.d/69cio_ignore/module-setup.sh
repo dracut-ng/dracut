@@ -29,7 +29,7 @@ cmdline() {
 
 # called by dracut
 install() {
-    if [[ $hostonly_cmdline == "yes" ]]; then
+    if [[ $hostonly_storage == "yes" ]]; then
         local _cio_accept
         _cio_accept=$(cmdline)
         [[ $_cio_accept ]] && printf "%s\n" "$_cio_accept" >> "${initdir}/etc/cmdline.d/20-cio_accept.conf"

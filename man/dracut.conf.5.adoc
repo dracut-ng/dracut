@@ -220,6 +220,34 @@ WARNING: If chrooted to another root other than the real root device, use
 Store host-specific kernel command-line arguments in the initramfs when
 set to "yes". If left unset, it automatically enables when **hostonly="yes"**
 (unless running inside a chroot or inside a container). (default=unset)
++
+The storage arguments are controlled by **hostonly_storage** instead, which
+follows this option if it is set.
+
+*hostonly_storage=*"__{yes|no}__"::
+Store the storage arguments of the host in the initramfs when set to "yes".
+If left unset, it follows **hostonly_cmdline** if that is set, and otherwise
+enables when **hostonly="yes"**, also inside a chroot or inside a container.
+(default=unset)
++
+A storage argument sets up a storage device that is not set up at all without
+it, unless `rd.auto` is given on the kernel command line:
+`rd.luks.uuid=` (crypt), `rd.md.uuid=` (mdraid), `rd.dm.uuid=` (dmraid) and
+`rd.cio_accept=` (cio_ignore). It only describes the devices of the host, so
+it is also correct in a chroot, as long as the chroot is the system the
+initramfs is built for.
++
+The other arguments stay with **hostonly_cmdline**: the ones that use a
+device, such as `root=`, `rootflags=`, `resume=` and `rd.zipl=`, and the ones
+that only narrow down or speed up an activation that happens anyway, such as
+`rd.lvm.lv=`, `rd.lunmask=` and `rd.driver.pre=`. Without `rd.lvm.lv=`, all
+LVM volume groups are activated, so the boot loader can choose any root
+device on LVM.
++
+The storage arguments also limit the activation to the devices they name. To
+boot from another LUKS device or RAID array than the ones found when the
+initramfs was built, add its `rd.luks.uuid=` or `rd.md.uuid=` to the kernel
+command line, or use **hostonly_storage="no"**.
 
 *hostonly_nics+=*" [__<nic>__[ __<nic>__ ...]] "::
 Only enable listed NICs in the initramfs. The list can be empty, so other

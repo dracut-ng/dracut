@@ -438,6 +438,21 @@ Default:
     host-specific initrd arguments in the _etc/cmdline.d_ directory inside the
     generated initrd.
 
+**--hostonly-storage**::
+    Store the storage arguments in the _etc/cmdline.d_ directory inside the
+    generated initrd. These are the initrd arguments without which
+    a storage device of the host is not set up at boot at all, unless _rd.auto_
+    is given on the kernel command line: _rd.luks.uuid=_, _rd.md.uuid=_,
+    _rd.dm.uuid=_ and _rd.cio_accept=_. See **hostonly_storage** in
+    *dracut.conf*(5).
+    If neither this option nor **--no-hostonly-storage** is given, it
+    follows **--hostonly-cmdline** or **--no-hostonly-cmdline** if one of them
+    is configured, and is otherwise enabled in host-only mode, also inside a
+    chroot or a container.
+
+**--no-hostonly-storage**::
+    Do not store the storage arguments in the initrd.
+
 **--no-hostonly-default-device**::
     Do not generate implicit host devices like root, swap, fstab, etc.
     Use "--mount" or "--add-device" to explicitly add devices as needed.
