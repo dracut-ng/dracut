@@ -1,0 +1,26 @@
+---
+name: Daily Tests - fedora:dtbloader-latest
+
+on:  # yamllint disable-line rule:truthy
+    schedule:
+        - cron: '00 08 * * *'   # every day at 08:00 UTC
+
+    # Allows you to run this workflow manually from the Actions tab
+    workflow_dispatch:
+
+    pull_request:
+        paths:
+            - '.github/workflows/daily-fedora-dtbloader-latest.yml'
+            - '.github/workflows/daily.yml'
+            - '.github/ci_matrix.py'
+
+jobs:
+    daily:
+        uses: ./.github/workflows/daily.yml
+        with:
+            container: fedora:dtbloader-latest
+            architectures: arm  # fedora:dtbloader-latest is only available on arm
+            skip: |
+                41  # https://github.com/systemd/mkosi/issues/4538
+                48  # https://github.com/dracut-ng/dracut/issues/3021
+                74  # dracut cannot install systemd-networkd, which systemd-storagetm needs

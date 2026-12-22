@@ -1,0 +1,29 @@
+---
+name: Daily Tests - alpine:busybox-edge
+
+on:  # yamllint disable-line rule:truthy
+    schedule:
+        - cron: '00 08 * * *'   # every day at 08:00 UTC
+
+    # Allows you to run this workflow manually from the Actions tab
+    workflow_dispatch:
+
+    pull_request:
+        paths:
+            - '.github/workflows/daily-alpine-busybox-edge.yml'
+            - '.github/workflows/daily.yml'
+            - '.github/ci_matrix.py'
+
+jobs:
+    daily:
+        uses: ./.github/workflows/daily.yml
+        with:
+            container: alpine:busybox-edge
+            architectures: amd  # JavaScript actions are not supported in alpine containers on arm
+            skip: |
+                16  # Alpine does not support the kdump/kexec test
+                31 73  # the client drops to the emergency shell
+                40 41 42 43 44 45 46 47 48 74  # the container has no systemd
+                61  # the container has no chronyd
+                70 71  # the container has no tgtadm
+                72  # the container has no nbd-server
