@@ -1453,7 +1453,9 @@ fi
 # them, unless rd.auto is given: rd.luks.uuid=, rd.md.uuid=, rd.dm.uuid= and
 # rd.cio_accept=. They describe the devices of the system the initramfs is
 # built for, like the rest of a host-only initramfs, so unlike root= and
-# resume= they are also stored in a chroot or a container. Arguments that only
+# resume= they are also stored in a chroot. In a container, the initramfs is
+# usually built for another system, and dracut only sees the hardware of the
+# build system, so they are not stored there by default. Arguments that only
 # narrow down or speed up an activation that happens anyway (rd.lvm.lv=,
 # rd.lunmask=, rd.driver.pre=) stay with hostonly_cmdline, so that the boot
 # loader can still choose another root device. An explicitly configured
@@ -1461,7 +1463,7 @@ fi
 if ! [[ $hostonly_storage ]]; then
     if [[ $hostonly_cmdline ]]; then
         hostonly_storage=$hostonly_cmdline
-    elif [[ ${hostonly-} ]]; then
+    elif [[ ${hostonly-} ]] && ! [[ $in_container ]]; then
         hostonly_storage="yes"
     fi
 fi

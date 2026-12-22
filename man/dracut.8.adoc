@@ -448,7 +448,7 @@ Default:
     If neither this option nor **--no-hostonly-storage** is given, it
     follows **--hostonly-cmdline** or **--no-hostonly-cmdline** if one of them
     is configured, and is otherwise enabled in host-only mode, also inside a
-    chroot or a container.
+    chroot, but not inside a container.
 
 **--no-hostonly-storage**::
     Do not store the storage arguments in the initrd.

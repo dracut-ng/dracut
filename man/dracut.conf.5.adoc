@@ -227,8 +227,8 @@ follows this option if it is set.
 *hostonly_storage=*"__{yes|no}__"::
 Store the storage arguments of the host in the initramfs when set to "yes".
 If left unset, it follows **hostonly_cmdline** if that is set, and otherwise
-enables when **hostonly="yes"**, also inside a chroot or inside a container.
-(default=unset)
+enables when **hostonly="yes"**, also inside a chroot, but not inside a
+container. (default=unset)
 +
 A storage argument sets up a storage device that is not set up at all without
 it, unless `rd.auto` is given on the kernel command line:
