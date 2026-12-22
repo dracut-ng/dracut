@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# CI variants: omitsystemd
 set -eu
 
 [ -z "${USE_NETWORK-}" ] && USE_NETWORK="network"
