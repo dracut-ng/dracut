@@ -1449,20 +1449,31 @@ optional_hostonly() {
     fi
 }
 
+# join the arguments into a quoted, comma-separated list: 'a', 'b', 'c'
+_quoted_list() {
+    local _out
+    printf -v _out "'%s', " "$@"
+    printf -- "%s" "${_out%, }"
+}
+
 # helper function for check() in module-setup.sh
 # to check for required binaries to be installed into initrd
 # issues a standardized warning message
 require_binaries() {
     local _module_name="${moddir##*/}"
-    local _ret=0
+    local _missing=()
+    local _noun="command"
 
     for cmd in "$@"; do
         if ! find_binary "$cmd" &> /dev/null; then
-            dinfo "Module '${_module_name#[0-9][0-9]}' cannot be used, because command '$cmd' could not be found${dracutsysrootdir:+ in sysroot}!"
-            ((_ret++))
+            _missing+=("$cmd")
         fi
     done
-    return "$_ret"
+
+    ((${#_missing[@]} == 0)) && return 0
+    ((${#_missing[@]} > 1)) && _noun="commands"
+    dinfo "Module '${_module_name#[0-9][0-9]}' cannot be used, because $_noun $(_quoted_list "${_missing[@]}") could not be found${dracutsysrootdir:+ in sysroot}!"
+    return "${#_missing[@]}"
 }
 
 require_any_binary() {
@@ -1489,15 +1500,19 @@ require_any_binary() {
 # issues a standardized warning message
 require_binaries_host() {
     local _module_name="${moddir##*/}"
-    local _ret=0
+    local _missing=()
+    local _noun="command"
 
     for cmd in "$@"; do
         if ! command -v "$cmd" &> /dev/null; then
-            dinfo "Module '${_module_name#[0-9][0-9]}' cannot be used, because host command '$cmd' could not be found!"
-            ((_ret++))
+            _missing+=("$cmd")
         fi
     done
-    return "$_ret"
+
+    ((${#_missing[@]} == 0)) && return 0
+    ((${#_missing[@]} > 1)) && _noun="commands"
+    dinfo "Module '${_module_name#[0-9][0-9]}' cannot be used, because host $_noun $(_quoted_list "${_missing[@]}") could not be found!"
+    return "${#_missing[@]}"
 }
 
 # helper function for check() in module-setup.sh
@@ -1505,18 +1520,26 @@ require_binaries_host() {
 # issues a standardized warning message
 require_kernel_modules() {
     local _module_name="${moddir##*/}"
-    local _ret=0
+    local _missing=()
+    local _noun="kernel module"
+    local _verb="is"
 
     # Ignore kernel module requirement for no-kernel build
     [[ $no_kernel == yes ]] && return 0
 
     for mod in "$@"; do
         if ! check_kernel_module "$mod" &> /dev/null; then
-            dinfo "Module '${_module_name#[0-9][0-9]}' will not be installed, because kernel module '$mod' is not available!"
-            ((_ret++))
+            _missing+=("$mod")
         fi
     done
-    return "$_ret"
+
+    ((${#_missing[@]} == 0)) && return 0
+    if ((${#_missing[@]} > 1)); then
+        _noun="kernel modules"
+        _verb="are"
+    fi
+    dinfo "Module '${_module_name#[0-9][0-9]}' will not be installed, because $_noun $(_quoted_list "${_missing[@]}") $_verb not available!"
+    return "${#_missing[@]}"
 }
 
 determine_kernel_image() {
