@@ -14,7 +14,7 @@ check() {
 depends() {
 
     # This module has external dependency on other module(s).
-    echo systemd-udevd
+    echo hwdb systemd-udevd
     # Return 0 to include the dependent module(s) in the initramfs.
     return 0
 
