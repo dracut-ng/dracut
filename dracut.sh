@@ -1426,18 +1426,20 @@ if [[ ${hostonly-} ]]; then
     fi
 fi
 
-if [[ ${hostonly-} ]] && ! [[ $hostonly_cmdline ]] && ! is_chroot; then
-    # Enable hostonly-cmdline by default in hostonly mode (unless in chroot)
-    hostonly_cmdline="yes"
-fi
-
+in_container=""
 if type -P systemd-detect-virt &> /dev/null && container=$(systemd-detect-virt -c) &> /dev/null; then
     export DRACUT_NO_MKNOD=1
     dinfo "Detected $container container."
+    in_container="yes"
+fi
 
-    if [[ ${hostonly-} ]] && ! [[ $hostonly_cmdline ]]; then
+if [[ ${hostonly-} ]] && ! [[ $hostonly_cmdline ]]; then
+    if [[ $in_container ]]; then
         # Disable hostonly-cmdline by default in hostonly mode when container detected
         hostonly_cmdline="no"
+    elif ! is_chroot; then
+        # Enable hostonly-cmdline by default in hostonly mode (unless in chroot)
+        hostonly_cmdline="yes"
     fi
 fi
 
