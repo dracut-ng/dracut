@@ -168,7 +168,28 @@ else
                 } >> "$hookdir/emergency/90-crypt.sh"
             fi
         done
-    elif getargbool 0 rd.auto; then
+    fi
+
+    # rd.auto also unlocks the LUKS devices that are not listed above, e.g.
+    # when the listed ones were stored in the initramfs (hostonly_cmdline).
+    if getargbool 0 rd.auto; then
+        # The listed devices are already handled by the rules above.
+        if [ -n "$PARTUUID" ]; then
+            _luks_key=ID_PART_ENTRY_UUID
+            _luks_ids=$PARTUUID
+        elif [ -n "$SERIAL" ]; then
+            _luks_key=ID_SERIAL_SHORT
+            _luks_ids=$SERIAL
+        else
+            _luks_key=ID_FS_UUID
+            _luks_ids=$LUKS
+        fi
+        for _luks_id in $_luks_ids; do
+            _luks_id=${_luks_id#keysource:}
+            printf -- 'ENV{%s}=="*%s*", GOTO="luks_end"\n' "$_luks_key" "${_luks_id##luks-}"
+        done >> /etc/udev/rules.d/70-luks.rules.new
+        unset _luks_key _luks_ids _luks_id
+
         if [ -z "${DRACUT_SYSTEMD-}" ]; then
             {
                 printf -- 'ENV{ID_FS_TYPE}=="crypto_LUKS", RUN+="%s ' "$(command -v initqueue)"
