@@ -51,31 +51,57 @@ dev_unit_name() {
     printf -- "%s" "$dev"
 }
 
-# wait_for_dev <dev> [<timeout>]
+# wait_for_dev [-n] [-o] <dev> [<timeout>]
 #
 # Installs a initqueue-finished script,
 # which will cause the main loop only to exit,
 # if the device <dev> is recognized by the system.
+#
+# With -o, the device is optional: the main loop waits for it for rd.retry
+# seconds, and then continues with a warning. With systemd, the device job
+# times out after the same time, unless <timeout> is given. If the device is
+# also waited for without -o, it is not optional.
 wait_for_dev() {
     local _name
     local _needreload
     local _noreload
+    local _optional
     local _timeout
     local _unit
+    local _hook
+    local _line
 
-    if [ "$1" = "-n" ]; then
-        _noreload=-n
+    while [ $# -gt 0 ]; do
+        case "$1" in
+            -n) _noreload=-n ;;
+            -o) _optional=1 ;;
+            *) break ;;
+        esac
         shift
-    fi
+    done
 
     _name="$(str_replace "$1" '/' '\x2f')"
+    _hook="${PREFIX-}$hookdir/initqueue/finished/devexists-${_name}.sh"
 
     type mark_hostonly > /dev/null 2>&1 && mark_hostonly "$hookdir/initqueue/finished/devexists-${_name}.sh"
 
-    [ -e "${PREFIX-}$hookdir/initqueue/finished/devexists-${_name}.sh" ] && return 0
+    if [ -e "$_hook" ]; then
+        _line=""
+        read -r _line < "$_hook" || :
+        # Only a required wait replaces an optional one.
+        { [ "$_line" = "# optional" ] && [ -z "$_optional" ]; } || return 0
+        rm -f -- "$_hook" "${PREFIX-}$hookdir/emergency/80-${_name}.sh" \
+            "${PREFIX-}/etc/systemd/system/$(dev_unit_name "$1").device.d/timeout.conf"
+    fi
 
-    printf '[ -e "%s" ]\n' "$1" \
-        >> "${PREFIX-}$hookdir/initqueue/finished/devexists-${_name}.sh"
+    if [ -n "$_optional" ]; then
+        {
+            echo "# optional"
+            printf '[ -e "%s" ] || { initqueue_timed_out && warn "\"%s\" does not exist, continuing without it"; }\n' "$1" "$1"
+        } >> "$_hook"
+    else
+        printf '[ -e "%s" ]\n' "$1" >> "$_hook"
+    fi
     {
         printf '[ -e "%s" ] || ' "$1"
         printf 'warn "\"%s\" does not exist"\n' "$1"
@@ -93,6 +119,9 @@ wait_for_dev() {
 
     if [ -n "$2" ]; then
         _timeout="$2"
+    elif [ -n "$_optional" ]; then
+        _timeout=$(command -v getarg > /dev/null && getarg rd.retry)
+        _timeout=${_timeout:-180}
     else
         _timeout=$(getarg rd.timeout)
     fi
