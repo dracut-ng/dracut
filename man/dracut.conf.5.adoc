@@ -253,8 +253,8 @@ device on LVM.
 +
 The storage arguments also limit the activation to the devices they name. To
 boot from another LUKS device or RAID array than the ones found when the
-initramfs was built, add its `rd.luks.uuid=` or `rd.md.uuid=` to the kernel
-command line, or use **hostonly_storage="no"**.
+initramfs was built, add its `rd.luks.uuid=` or `rd.md.uuid=`, or `rd.auto`, to
+the kernel command line, or use **hostonly_storage="no"**.
 
 *hostonly_nics+=*" [__<nic>__[ __<nic>__ ...]] "::
 Only enable listed NICs in the initramfs. The list can be empty, so other
