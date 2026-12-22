@@ -83,6 +83,13 @@ jobs:
                       test: '41'
                     - container: fedora:rawhide
                       test: '41'
+                    # https://github.com/dracut-ng/dracut/issues/3021
+                    - container: fedora:latest
+                      test: '48'
+                      architecture: {runner: 'ubuntu-24.04-arm', tag: 'arm'}
+                    - container: fedora:rawhide
+                      test: '48'
+                      architecture: {runner: 'ubuntu-24.04-arm', tag: 'arm'}
         container:
             image: ghcr.io/dracut-ng/${{ matrix.container }}
             options: '--device=/dev/kvm --privileged'
