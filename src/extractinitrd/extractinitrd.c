@@ -321,7 +321,7 @@ static int cpio_get_next(struct cpio_handle *cpio, struct cpio_entry *entry)
         entry->start = cpio->next_off;
 
         /* Calculate offset of the next header */
-        uint32_t header_size = cpio_align(cpio->next_off + sizeof(header) + name_size);
+        off_t header_size = cpio_align(cpio->next_off + sizeof(header) + name_size);
         cpio->next_off = cpio_align(header_size + file_size);
         entry->end = cpio->next_off;
 
