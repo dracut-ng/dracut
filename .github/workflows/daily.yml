@@ -25,6 +25,7 @@ on:  # yamllint disable-line rule:truthy
 
 jobs:
     plan:
+        if: github.event_name != 'schedule' || github.repository == 'dracut-ng/dracut'
         name: Plan ${{ inputs.container }}
         runs-on: ubuntu-latest
         outputs:
