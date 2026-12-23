@@ -16,6 +16,7 @@ permissions:
 
 jobs:
     release:
+        if: github.event_name != 'schedule' || github.repository == 'dracut-ng/dracut'
         runs-on: ubuntu-latest
         steps:
             - name: Checkout
