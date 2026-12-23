@@ -381,8 +381,7 @@ def main() -> int:
         "--variants",
         default="",
         help="space separated list of the variants to run, known variants: "
-        + ", ".join(sorted(VARIANTS))
-        + " (default: none)",
+        f"{', '.join(sorted(VARIANTS))} (default: none)",
     )
     parser.add_argument(
         "--skip",
@@ -394,7 +393,7 @@ def main() -> int:
         "--architectures",
         default="",
         help="space separated list of the architectures to run on, known"
-        " architectures: " + ", ".join(ARCHITECTURES) + " (default: all)",
+        f" architectures: {', '.join(ARCHITECTURES)} (default: all)",
     )
     args = parser.parse_args()
     workflow = args.workflow.resolve() if args.workflow else None
