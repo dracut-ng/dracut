@@ -75,7 +75,7 @@ mount_root() {
         umount "$NEWROOT"
         fsck_single "${root#block:}" "$rootfs" "$rflags" "$fsckoptions"
         _ret=$?
-        [ $_ret -eq 0 ] && : > /run/initramfs/fsck-root
+        [ $_ret -le 1 ] && : > /run/initramfs/fsck-root
     fi
 
     echo "${root#block:} $NEWROOT $rootfs ${rflags:-defaults} 0 ${rootfsck:-0}" >> /etc/fstab
