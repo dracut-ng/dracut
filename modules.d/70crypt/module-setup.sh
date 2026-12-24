@@ -115,7 +115,21 @@ install() {
             [[ $_dev == ID=* ]] \
                 && _dev="/dev/disk/by-id/${_dev#ID=}"
 
-            echo "$_dev $(blkid "$_dev" -s UUID -o value)" >> "${initdir}/etc/block_uuid.map"
+            _uuid=$(blkid "$_dev" -s UUID -o value)
+            if [[ -z $_uuid ]]; then
+                # LUKS device with a detached header: the data device carries
+                # no UUID, the LUKS UUID is stored in the header instead.
+                # Only header=<path> on the host can be resolved here, not
+                # header=<path>:<device>.
+                IFS=, read -r -a _opts <<< "$_luksoptions"
+                for _opt in "${_opts[@]}"; do
+                    [[ $_opt == header=/* ]] || continue
+                    _header=${_opt#header=}
+                    [[ $_header == *:* ]] && continue
+                    _uuid=$(blkid "${dracutsysrootdir-}$_header" -s UUID -o value)
+                done
+            fi
+            [[ $_uuid ]] && echo "$_dev $_uuid" >> "${initdir}/etc/block_uuid.map"
 
             # loop through the options to check for the force option
             luksoptions=${_luksoptions}
