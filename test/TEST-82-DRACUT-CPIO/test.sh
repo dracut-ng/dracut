@@ -35,7 +35,8 @@ EOF
 
     test_dracut \
         --no-kernel --drivers "" \
-        --add-confdir "test" \
+        --add-confdir "$TESTDIR/confdir-a" \
+        --add-confdir "$TESTDIR/confdir-b" \
         "${dracut_cpio_params[@]}" \
         --include "$tdir/init.sh" /usr/lib/dracut/hooks/emergency/00-init.sh \
         "${install_poweroff[@]}" \
@@ -81,7 +82,7 @@ test_run() {
 check_install_items() {
     local listing f ret=0
     listing=$(lsinitrd "$TESTDIR"/initramfs.testing)
-    for f in "conf file" "cmdline file" "optional file" "glob-match"; do
+    for f in "conf file" "cmdline file" "optional file" "glob-match" "confdir-a" "confdir-b"; do
         if ! grep -qF -- "${TESTDIR#/}/items/$f" <<< "$listing"; then
             echo "Error: '$TESTDIR/items/$f' should have been included in the initramfs" >&2
             ret=1
@@ -91,9 +92,14 @@ check_install_items() {
 }
 
 test_setup() {
-    mkdir -p "$TESTDIR"/cpio-test "$TESTDIR"/items "$TESTDIR"/dracut.conf.d
+    mkdir -p "$TESTDIR"/cpio-test "$TESTDIR"/items "$TESTDIR"/dracut.conf.d \
+        "$TESTDIR"/confdir-a "$TESTDIR"/confdir-b
     touch "$TESTDIR/items/conf file" "$TESTDIR/items/cmdline file" \
-        "$TESTDIR/items/optional file" "$TESTDIR/items/glob-match"
+        "$TESTDIR/items/optional file" "$TESTDIR/items/glob-match" \
+        "$TESTDIR/items/confdir-a" "$TESTDIR/items/confdir-b"
+    # --add-confdir can be specified multiple times
+    echo "install_items+=\" $TESTDIR/items/confdir-a \"" > "$TESTDIR"/confdir-a/a.conf
+    echo "install_items+=\" $TESTDIR/items/confdir-b \"" > "$TESTDIR"/confdir-b/b.conf
     cat > "$TESTDIR"/dracut.conf.d/install-items.conf << EOF
 install_items+=" $TESTDIR/items/conf\\ file $TESTDIR/items/glob-* "
 install_optional_items+=" $TESTDIR/items/optional\\ file $TESTDIR/items/missing\\ file "

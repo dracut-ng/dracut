@@ -170,8 +170,9 @@ Creates initial ramdisk images for preloading modules
   --confdir [DIR]       Specify configuration directory to use *.conf files
                          from. Default: /etc/dracut.conf.d
   --add-confdir [DIR]   Add an extra configuration directory to use *.conf
-                         files from. If the directory is not existed, will
-                         look for subdirectory under confdir.
+                         files from. If the directory does not exist, look
+                         for a subdirectory under confdir. Can be specified
+                         multiple times.
   --tmpdir [DIR]        Temporary directory to be used instead of default
                          ${TMPDIR:-/var/tmp}.
   -r, --sysroot [DIR]   Specify sysroot directory to collect files from.
@@ -783,7 +784,7 @@ while :; do
                     shift
                     ;;
                 --add-confdir)
-                    add_confdir="$2"
+                    add_confdir_l+=("$2")
                     PARMS_TO_STORE+=" '$2'"
                     shift
                     ;;
@@ -1041,7 +1042,8 @@ elif [[ ! -d $confdir ]]; then
     exit 1
 fi
 
-if [[ -n $add_confdir ]]; then
+add_confdirs=()
+for add_confdir in "${add_confdir_l[@]}"; do
     if [[ -d $add_confdir ]]; then
         :
     # Check if it exists under $confdir.
@@ -1053,7 +1055,8 @@ if [[ -n $add_confdir ]]; then
         printf "%s\n" "dracut[F]: Configuration directory '$add_confdir' not found." >&2
         exit 1
     fi
-fi
+    add_confdirs+=("$add_confdir")
+done
 
 # source our config file
 if [[ -f $conffile ]]; then
@@ -1063,7 +1066,7 @@ if [[ -f $conffile ]]; then
 fi
 
 # source our config dir
-for f in $(dropindirs_sort ".conf" "$confdir" ${add_confdir:+"$add_confdir"} "$dracutbasedir/dracut.conf.d" "/run/initramfs/dracut.conf.d"); do
+for f in $(dropindirs_sort ".conf" "$confdir" "${add_confdirs[@]}" "$dracutbasedir/dracut.conf.d" "/run/initramfs/dracut.conf.d"); do
     check_conf_file "$f"
     # shellcheck disable=SC1090
     [[ -e $f ]] && . "$f"
