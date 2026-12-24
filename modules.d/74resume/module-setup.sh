@@ -51,11 +51,26 @@ depends() {
 
 # called by dracut
 cmdline() {
-    local _resume
+    local _dev _resume _resume_majmin=""
+    local -a _swap_devs=()
 
-    for dev in "${!host_fs_types[@]}"; do
-        [[ ${host_fs_types[$dev]} =~ ^(swap|swsuspend|swsupend)$ ]] || continue
-        _resume=$(shorten_persistent_dev "$(get_persistent_dev "$dev")")
+    # The kernel only honours the last resume= argument. If the running
+    # kernel already has a resume device configured, emit just that one
+    # instead of every swap device in arbitrary (hash) order.
+    [[ -r /sys/power/resume ]] && _resume_majmin=$(< /sys/power/resume)
+    [[ $_resume_majmin == "0:0" ]] && _resume_majmin=""
+
+    for _dev in "${!host_fs_types[@]}"; do
+        [[ ${host_fs_types[$_dev]} =~ ^(swap|swsuspend|swsupend)$ ]] || continue
+        if [[ $_resume_majmin ]] && [[ "$(get_maj_min "$_dev")" == "$_resume_majmin" ]]; then
+            _swap_devs=("$_dev")
+            break
+        fi
+        _swap_devs+=("$_dev")
+    done
+
+    for _dev in "${_swap_devs[@]}"; do
+        _resume=$(shorten_persistent_dev "$(get_persistent_dev "$_dev")")
         [[ -n ${_resume} ]] && printf " resume=%s" "${_resume}"
     done
 }
