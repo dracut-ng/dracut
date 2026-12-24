@@ -25,6 +25,7 @@
 #include <ctype.h>
 #include <errno.h>
 #include <limits.h>
+#include <signal.h>
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -214,6 +215,22 @@ static bool mkdir_allow_exist(const char *name, mode_t mode)
         return false;
 }
 
+/*
+ * Set when the reader of the pipe to cpio is gone, i.e. a write to the pipe
+ * failed with EPIPE or the decompressor was killed by SIGPIPE.  The reason
+ * is determined later from the exit status of cpio.
+ */
+static bool pipe_broken;
+
+/* Whether SIGPIPE was ignored when this program was started */
+static bool sigpipe_ignored;
+
+/* Restore the default SIGPIPE action in a child before calling exec */
+static void reset_sigpipe(void)
+{
+        signal(SIGPIPE, SIG_DFL);
+}
+
 /* write() with loop in case of partial writes */
 static bool write_all(int fd, const void *buf, size_t len)
 {
@@ -229,6 +246,22 @@ static bool write_all(int fd, const void *buf, size_t len)
         } while (pos < len);
 
         return true;
+}
+
+/*
+ * Write to the pipe to cpio.  If cpio has closed its end of the pipe, set
+ * pipe_broken instead of warning and pretend success.
+ */
+static bool write_pipe(int fd, const void *buf, size_t len)
+{
+        if (write_all(fd, buf, len))
+                return true;
+        if (errno == EPIPE) {
+                pipe_broken = true;
+                return true;
+        }
+        warn("pipe write");
+        return false;
 }
 
 /*
@@ -359,7 +392,7 @@ static bool copy_to_pipe(FILE *in_file, const char *in_filename,
         fseek(in_file, start, SEEK_SET);
         in_pos = start;
 
-        while (in_pos < end) {
+        while (in_pos < end && !pipe_broken) {
                 /* How much do we want to copy? */
                 want_len = sizeof(buf);
                 if ((ssize_t)want_len > end - in_pos)
@@ -374,10 +407,8 @@ static bool copy_to_pipe(FILE *in_file, const char *in_filename,
                 in_pos += read_len;
 
                 /* Write to pipe */
-                if (!write_all(out_pipe, buf, read_len)) {
-                        warn("pipe write");
+                if (!write_pipe(out_pipe, buf, read_len))
                         return false;
-                }
         }
 
         return true;
@@ -401,12 +432,16 @@ static bool handle_uncompressed(FILE *in_file, const char *in_filename,
                         ret = -1;
                         break;
                 }
+                if (pipe_broken)
+                        break;
         }
 
         cpio_close(cpio);
 
         if (ret < 0)
                 return false;
+        if (pipe_broken)
+                return true;
 
         /* Skip trailer and any zero padding */
         fseek(in_file, entry.end, SEEK_SET);
@@ -420,7 +455,13 @@ static bool handle_uncompressed(FILE *in_file, const char *in_filename,
         return true;
 }
 
-static bool wait_for_child(pid_t pid, const char *program)
+enum child_result {
+        CHILD_OK,
+        CHILD_FAILED,
+        CHILD_SIGPIPE,
+};
+
+static enum child_result wait_for_child(pid_t pid, const char *program)
 {
         int wstatus;
         pid_t w;
@@ -431,27 +472,25 @@ static bool wait_for_child(pid_t pid, const char *program)
 
         if (w != pid) {
                 warn("waitpid on %s failed", program);
-                return false;
+                return CHILD_FAILED;
         }
         if (WIFEXITED(wstatus)) {
                 if (WEXITSTATUS(wstatus) != 0) {
                         warnx("%s failed with exit status %d", program,
                               WEXITSTATUS(wstatus));
-                        return false;
+                        return CHILD_FAILED;
                 }
         } else if (WIFSIGNALED(wstatus)) {
-                if (WTERMSIG(wstatus) == SIGPIPE) {
-                        raise(SIGPIPE);
-                        return true;
-                }
+                if (WTERMSIG(wstatus) == SIGPIPE)
+                        return CHILD_SIGPIPE;
                 warnx("%s terminated by signal %d (%s)", program,
                       WTERMSIG(wstatus), strsignal(WTERMSIG(wstatus)));
-                return false;
+                return CHILD_FAILED;
         } else {
                 warnx("%s terminated abnormally", program);
-                return false;
+                return CHILD_FAILED;
         }
-        return true;
+        return CHILD_OK;
 }
 
 static bool handle_compressed(FILE *in_file, enum format format, int out_pipe, bool debug)
@@ -483,12 +522,25 @@ static bool handle_compressed(FILE *in_file, enum format format, int out_pipe, b
                 dup2(out_pipe, 1);
                 close(out_pipe);
 
+                reset_sigpipe();
                 execlp(argv[0], argv[0], argv[1], NULL);
                 _exit(127);
         }
 
-        /* Parent: wait for child */
-        return wait_for_child(pid, argv[0]);
+        /*
+         * Parent: wait for child.  If the decompressor was killed by
+         * SIGPIPE, cpio stopped reading.  Let end_cpio() decide whether
+         * that is an error.
+         */
+        switch (wait_for_child(pid, argv[0])) {
+        case CHILD_OK:
+                return true;
+        case CHILD_SIGPIPE:
+                pipe_broken = true;
+                return true;
+        default:
+                return false;
+        }
 }
 
 static bool write_trailer(int out_pipe)
@@ -512,16 +564,12 @@ static bool write_trailer(int out_pipe)
 
         memset(&trailer.pad, 0, sizeof(trailer.pad));
 
-        if (!write_all(out_pipe, &trailer, sizeof(trailer))) {
-                warn("pipe write");
-                return false;
-        }
-
-        return true;
+        return write_pipe(out_pipe, &trailer, sizeof(trailer));
 }
 
 static bool spawn_cpio(int optc, const char **optv, const char *dirname,
-                       bool to_stdout, bool debug, struct cpio_proc *proc)
+                       bool to_stdout, bool debug, bool sigpipe_default,
+                       struct cpio_proc *proc)
 {
         const char *argv[optc + 5];
         int pipe_fds[2], pid;
@@ -572,6 +620,8 @@ static bool spawn_cpio(int optc, const char **optv, const char *dirname,
                 dup2(pipe_fds[0], 0);
                 close(pipe_fds[0]);
 
+                if (sigpipe_default)
+                        reset_sigpipe();
                 execvp("cpio", (char **)argv);
                 _exit(127);
         }
@@ -590,14 +640,28 @@ static bool end_cpio(const struct cpio_proc *proc, bool ok)
 {
         close(proc->pipe);
 
-        if (ok) {
-                if (!wait_for_child(proc->pid, "cpio"))
-                        return false;
-        } else {
+        if (!ok) {
                 kill(proc->pid, SIGTERM);
+                return true;
         }
 
-        return true;
+        switch (wait_for_child(proc->pid, "cpio")) {
+        case CHILD_OK:
+                return true;
+        case CHILD_SIGPIPE:
+                /*
+                 * The reader of our output is gone.  Pass SIGPIPE through
+                 * like any other writer to a closed pipe, unless SIGPIPE
+                 * was ignored by our caller.  In that case exit quietly.
+                 */
+                if (!sigpipe_ignored) {
+                        signal(SIGPIPE, SIG_DFL);
+                        raise(SIGPIPE);
+                }
+                return true;
+        default:
+                return false;
+        }
 }
 
 // Run cpio --help and check if --no-absolute-filenames is listed
@@ -620,6 +684,7 @@ static bool cpio_supports_no_absolute_filenames(void)
                 dup2(pipe_fds[1], STDOUT_FILENO);
                 dup2(pipe_fds[1], STDERR_FILENO);
                 close(pipe_fds[1]);
+                reset_sigpipe();
                 execlp("cpio", "cpio", "--help", NULL);
                 _exit(127);
         }
@@ -729,6 +794,20 @@ int main(int argc, char **argv)
         in_filename = argv[optind];
         optind++;
 
+        /*
+         * Ignore SIGPIPE so that writes to the pipe to cpio fail with EPIPE
+         * instead of killing us.  The children get the default action back
+         * (see below for an exception for cpio), and end_cpio() passes a
+         * SIGPIPE of cpio through.
+         */
+        {
+                struct sigaction sa = { .sa_handler = SIG_IGN }, old_sa;
+
+                sigemptyset(&sa.sa_mask);
+                if (sigaction(SIGPIPE, &sa, &old_sa) == 0)
+                        sigpipe_ignored = old_sa.sa_handler == SIG_IGN;
+        }
+
         /* Set up input file and output directory */
         in_file = fopen(in_filename, "rb");
         if (!in_file)
@@ -752,7 +831,16 @@ int main(int argc, char **argv)
         while (optind < argc)
                 cpio_optv[cpio_optc++] = argv[optind++];
 
-        if (!spawn_cpio(cpio_optc, cpio_optv, out_dirname, to_stdout, debug, &cpio_proc))
+        /*
+         * If our caller ignored SIGPIPE, cpio may only be killed by SIGPIPE
+         * when stdout is the only output that matters.  Otherwise a closed
+         * stderr would silently abort the extraction, because cpio prints
+         * the file names to stderr with -v.
+         */
+        bool sigpipe_default = !sigpipe_ignored || do_list || (to_stdout && !verbose);
+
+        if (!spawn_cpio(cpio_optc, cpio_optv, out_dirname, to_stdout, debug,
+                        sigpipe_default, &cpio_proc))
                 return 1;
 
         /* Iterate over archives within the initramfs */
@@ -760,6 +848,10 @@ int main(int argc, char **argv)
                 unsigned char magic_buf[MAX_MAGIC_LEN];
                 size_t read_len;
                 const struct magic_entry *me;
+
+                /* cpio stopped reading; no need to feed it more */
+                if (pipe_broken)
+                        break;
 
                 if (has_part_exceeded_range(range, current_part)) {
                         if (!write_trailer(cpio_proc.pipe))
