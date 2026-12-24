@@ -69,7 +69,7 @@ install_generic() {
 
 # called by dracut
 install() {
-    if [[ $hostonly ]]; then
+    if [[ $hostonly_hardware ]]; then
         install_hostonly
     else
         install_generic
