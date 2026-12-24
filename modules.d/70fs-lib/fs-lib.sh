@@ -202,7 +202,6 @@ det_fs() {
 }
 
 write_fs_tab() {
-    local _o
     local _rw
     local _root
     local _rootfstype
@@ -224,21 +223,10 @@ write_fs_tab() {
         _rootflags="ro,$_rootflags,x-initrd.mount"
     fi
 
-    _rw=0
-
-    CMDLINE=$(getcmdline)
-    for _o in $CMDLINE; do
-        case $_o in
-            rw)
-                _rw=1
-                ;;
-            ro)
-                _rw=0
-                ;;
-        esac
-    done
-    if [ "$_rw" = "1" ]; then
-        _rootflags="$_rootflags,rw"
+    # the last of "ro" and "rw" on the command line overrides rootflags=
+    _rw=$(getrootrw)
+    [ -n "$_rw" ] && _rootflags="$_rootflags,$_rw"
+    if [ "$_rw" = "rw" ]; then
         if ! getargbool 0 rd.skipfsck; then
             _fspassno="1"
         fi

@@ -95,7 +95,18 @@ if [ "$rootok" = "1" ]; then
 
     generator_wait_for_dev "${root#block:}"
     generator_fsck_after_pre_mount "${root#block:}"
-    strstr " $(cat /proc/cmdline)" ' root=' || generator_mount_rootfs "${root#block:}" "$(getarg rootfstype=)" "$(getarg rootflags=)"
+    if ! strstr " $(cat /proc/cmdline)" ' root='; then
+        # handle ro and rw like systemd-fstab-generator: the last of them
+        # wins over rootflags=, otherwise mount read-only unless rootflags=
+        # specifies ro or rw
+        rflags="$(getarg rootflags=)"
+        rootrw="$(getrootrw)"
+        if [ -z "$rootrw" ] && [ -z "$(get_ro_rw_from_opts "$rflags")" ]; then
+            rootrw="ro"
+        fi
+        [ -n "$rootrw" ] && rflags="${rflags:+${rflags},}${rootrw}"
+        generator_mount_rootfs "${root#block:}" "$(getarg rootfstype=)" "$rflags"
+    fi
 fi
 
 exit 0

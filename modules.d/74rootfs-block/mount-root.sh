@@ -68,7 +68,7 @@ mount_root() {
     # esc_root=$(echo ${root#block:} | sed 's,\\,\\\\,g')
     # printf '%s %s %s %s 1 1 \n' "$esc_root" "$NEWROOT" "$rootfs" "$rflags" >/etc/fstab
 
-    if ! getargbool 0 ro && fsck_able "$rootfs" \
+    if [ "$(getrootrw)" != "ro" ] && fsck_able "$rootfs" \
         && [ "$rootfsck" != "0" ] && [ -z "$fastboot" ] \
         && ! strstr "${rflags}" _netdev \
         && ! getargbool 0 rd.skipfsck; then
@@ -83,7 +83,10 @@ mount_root() {
     if ! ismounted "$NEWROOT"; then
         info "Mounting ${root#block:} with -o ${rflags}"
         mount "$NEWROOT" 2>&1 | vinfo
-    elif ! are_lists_eq , "$rflags" "$_rflags_ro" defaults; then
+    elif [ "$(get_ro_rw_from_opts "$rflags")" != "ro" ] \
+        || ! are_lists_eq , "$rflags" "$_rflags_ro" defaults,ro,rw; then
+        # remount if the root filesystem should be writable (mount defaults to
+        # rw if neither ro nor rw is given) or other options differ
         info "Remounting ${root#block:} with -o ${rflags}"
         mount -o remount "$NEWROOT" 2>&1 | vinfo
     fi

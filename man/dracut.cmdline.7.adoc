@@ -60,13 +60,39 @@ rootfstype=ext4
 --
 
 **rootflags=**__<mount options>__::
-    specify additional mount options for the root filesystem. If not set,
-    _/etc/fstab_ of the real root will be parsed for special mount options and
-    mounted accordingly.
+    specify additional mount options for the root filesystem. If given
+    multiple times, only the last one is used. If not set, _/etc/fstab_ of the
+    real root will be parsed for special mount options and mounted accordingly
+    (see also **rd.fstab=0**). This is not done for a root filesystem on a
+    block device if the initramfs uses systemd.
+    _ro_ or _rw_ in the mount options are overridden by the **ro** and **rw**
+    options.
 
 **ro**::
-    force mounting _/_ and _/usr_ (if it is a separate device) read-only.  If
-    none of ro and rw is present, both are mounted according to _/etc/fstab_.
+    force mounting _/_ and _/usr_ (if it is a separate device) read-only. If
+    both ro and rw are present, the last one wins, like for the Linux kernel
+    and systemd. ro and rw take precedence over _ro_ or _rw_ in **rootflags=**
+    and in _/etc/fstab_ of the real root, regardless of their position on the
+    command line.
++
+If none of ro and rw is present, the read-only state is taken from
+**rootflags=**. If **rootflags=** does not specify it either, an initramfs using
+systemd mounts _/_ read-only, while an initramfs without systemd takes it from
+_/etc/fstab_ of the real root and otherwise mounts _/_ read-write.
++
+Without systemd in the initramfs, the root filesystem is not checked with fsck
+when it is mounted read-only, because the init system of the real root is
+expected to check it before remounting it read-write.
++
+[listing]
+.Example
+--
+ro rootflags=rw         -> read-only
+rw rootflags=ro         -> read-write
+rootflags=ro rw         -> read-write
+rootflags=rw ro         -> read-only
+ro rw                   -> read-write
+--
 
 **rw**::
     force mounting _/_ and _/usr_ (if it is a separate device) read-write.
@@ -92,7 +118,8 @@ rootfstype=ext4
 
 **rd.fstab=0**::
     do not honor special mount options for the root filesystem found in
-    _/etc/fstab_ of the real root.
+    _/etc/fstab_ of the real root. This option has no effect for a root
+    filesystem on a block device if the initramfs uses systemd.
 
 **resume=**__<path to resume partition>__::
     resume from a swap partition
@@ -108,7 +135,9 @@ resume=UUID=3f5ad593-4546-4a94-a374-bcfb68aa11f7
 **rd.skipfsck**::
     skip fsck for rootfs and _/usr_.  If you're mounting _/usr_ read-only and
     the init system performs fsck before remount, you might want to use this
-    option to avoid duplication.
+    option to avoid duplication. If the initramfs uses systemd, this option
+    does not skip the fsck of a root filesystem on a block device; use
+    **fsck.mode=skip** (see *systemd-fsck*(8)) instead.
 
 iso-scan/filename
 ~~~~~~~~~~~~~~~~~
