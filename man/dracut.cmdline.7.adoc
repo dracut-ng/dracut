@@ -327,6 +327,11 @@ Requires the dracut 'crypt' module.
     _<luks uuid>_ may be prefixed by the keyword `keysource:`, see
     _rd.luks.key_ below.
 
+**rd.luks.name=**__<luks uuid>__=__<name>__::
+    use _<name>_ instead of _luks-<luks uuid>_ as the name of the device
+    mapper device for the LUKS partition with the given UUID. Implies
+    `rd.luks.uuid=`__<luks uuid>__. May be specified more than once.
+
 **rd.luks.allow-discards=**__<luks uuid>__::
     Allow  using  of discards (TRIM) requests for LUKS partitions with the given
     UUID. Any "luks-" of the LUKS UUID is removed before comparing to

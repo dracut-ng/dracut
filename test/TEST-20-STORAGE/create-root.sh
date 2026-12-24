@@ -23,10 +23,16 @@ else
     fi
 
     if ! grep -qF 'rd.luks=0' /proc/cmdline && command -v cryptsetup > /dev/null; then
+        # encrypt the RAID array if available, otherwise only the first disk
+        if [ -e /dev/md0 ]; then
+            luksdev=/dev/md0
+        else
+            luksdev=/dev/disk/by-id/scsi-0QEMU_QEMU_HARDDISK_disk1
+        fi
         printf verySecurePassword > keyfile
-        cryptsetup --pbkdf pbkdf2 -q luksFormat /dev/md0 /keyfile
+        cryptsetup --pbkdf pbkdf2 -q luksFormat "$luksdev" /keyfile
         echo "The passphrase is verySecurePassword"
-        cryptsetup luksOpen /dev/md0 dracut_crypt_test < /keyfile
+        cryptsetup luksOpen "$luksdev" dracut_crypt_test < /keyfile
         lvm pvcreate -ff -y /dev/mapper/dracut_crypt_test
         lvm vgcreate dracut /dev/mapper/dracut_crypt_test
     else
@@ -78,6 +84,9 @@ if [ -e /dev/md0 ]; then
     . /tmp/mduuid
     udevadm settle
     eval "$(udevadm info --query=property --name=/dev/md0 | while read -r line || [ -n "$line" ]; do [ "$line" != "${line#*ID_FS_UUID*}" ] && echo "$line"; done)"
+elif [ -n "${luksdev-}" ]; then
+    udevadm settle
+    eval "$(udevadm info --query=property --name="$luksdev" | grep -F 'ID_FS_UUID=')"
 fi
 
 {
