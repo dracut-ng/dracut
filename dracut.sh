@@ -2122,6 +2122,14 @@ if ! check_kernel_config CONFIG_BLK_DEV_INITRD; then
     exit 0
 fi
 
+# The initramfs cannot boot without these options, because they are needed
+# before any kernel module can be loaded.
+for _config_opt in CONFIG_BINFMT_SCRIPT CONFIG_DEVTMPFS CONFIG_PROC_FS CONFIG_SYSFS; do
+    check_kernel_config "$_config_opt" \
+        || dwarn "The kernel was built without $_config_opt=y, the initramfs will not be able to boot."
+done
+unset _config_opt
+
 dracutfunctions=$dracutbasedir/dracut-functions.sh
 export dracutfunctions
 
@@ -2341,6 +2349,9 @@ if ! [[ $print_cmdline ]] && ! [[ $printconfig ]]; then
             dfatal "Can't find a kernel image '$kernel_image' to create a UEFI executable"
             exit 1
         fi
+
+        check_kernel_config CONFIG_EFI_STUB \
+            || dwarn "The kernel was built without CONFIG_EFI_STUB=y, the UEFI executable will not be able to boot it."
     fi
 fi
 
