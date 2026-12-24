@@ -11,8 +11,10 @@ if { [ -z "$MD_UUID" ] && ! getargbool 0 rd.auto; } || ! getargbool 1 rd.md -d -
     info "rd.md=0: removing MD RAID activation"
     udevproperty rd_NO_MD=1
 else
-    # rewrite the md rules to only process the specified raid array
-    if [ -n "$MD_UUID" ]; then
+    # rewrite the md rules to only process the specified raid array, unless
+    # rd.auto asks for all of them, e.g. when the specified ones were stored in
+    # the initramfs (hostonly_cmdline)
+    if [ -n "$MD_UUID" ] && ! getargbool 0 rd.auto; then
         for f in /etc/udev/rules.d/65-md-incremental*.rules; do
             [ -e "$f" ] || continue
             while read -r line || [ -n "$line" ]; do
@@ -33,11 +35,11 @@ else
             done < "${f}" > "${f}.new"
             mv "${f}.new" "$f"
         done
-        for uuid in $MD_UUID; do
-            uuid="$(expr substr "$uuid" 1 8):$(expr substr "$uuid" 9 8):$(expr substr "$uuid" 17 8):$(expr substr "$uuid" 25 8)"
-            wait_for_dev "/dev/disk/by-id/md-uuid-${uuid}"
-        done
     fi
+    for uuid in $MD_UUID; do
+        uuid="$(expr substr "$uuid" 1 8):$(expr substr "$uuid" 9 8):$(expr substr "$uuid" 17 8):$(expr substr "$uuid" 25 8)"
+        wait_for_dev "/dev/disk/by-id/md-uuid-${uuid}"
+    done
 fi
 
 if [ -e /etc/mdadm.conf ] && getargbool 1 rd.md.conf -d -n rd_NO_MDADMCONF; then

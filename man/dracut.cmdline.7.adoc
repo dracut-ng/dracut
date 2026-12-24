@@ -81,6 +81,10 @@ rootfstype=ext4
 **rd.auto** **rd.auto=1**::
     enable autoassembly of special devices like cryptoLUKS, dmraid, mdraid or
     lvm. Default is off as of dracut version >= 024.
+    This also assembles the LUKS, MD RAID and DM RAID devices that are not
+    listed with _rd.luks.uuid=_, _rd.md.uuid=_ or _rd.dm.uuid=_, for example
+    when these were stored in the initramfs (see **hostonly_cmdline** in
+    *dracut.conf*(5)).
 
 **rd.hostonly=0**::
     removes all compiled in configuration of the host system the initramfs image
