@@ -423,7 +423,9 @@ Default:
     _sloppy_
 
 **--hostonly-cmdline**::
-    Allow dracut modules to generate and store host-specific initrd arguments.
+    Allow dracut modules to generate and store host-specific initrd arguments,
+    such as _root=_. By default, they are not stored, see **hostonly_cmdline**
+    in *dracut.conf*(5).
     These arguments will be stored in the _etc/cmdline.d_ directory inside
     the generated initrd.
     The kernel cmdline arguments (specified by e.g. bootloader or UKI) take
@@ -437,6 +439,21 @@ Default:
     Ensures that dracut modules are not allowed to generate and store
     host-specific initrd arguments in the _etc/cmdline.d_ directory inside the
     generated initrd.
+
+**--hostonly-storage**::
+    Store the storage arguments in the _etc/cmdline.d_ directory inside the
+    generated initrd. These are the initrd arguments without which
+    a storage device of the host is not set up at boot at all, unless _rd.auto_
+    is given on the kernel command line: _rd.luks.uuid=_, _rd.md.uuid=_,
+    _rd.dm.uuid=_ and _rd.cio_accept=_, and for iSCSI, FCoE and NVMe over
+    Fabrics, the arguments that connect to the storage. See
+    **hostonly_storage** in *dracut.conf*(5).
+    If neither this option nor **--no-hostonly-storage** is given, it is
+    enabled with **--hostonly-cmdline**, and in host-only mode, also inside a
+    chroot, but not inside a container.
+
+**--no-hostonly-storage**::
+    Do not store the storage arguments in the initrd.
 
 **--no-hostonly-default-device**::
     Do not generate implicit host devices like root, swap, fstab, etc.

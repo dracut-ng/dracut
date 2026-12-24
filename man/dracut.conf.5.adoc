@@ -217,9 +217,54 @@ WARNING: If chrooted to another root other than the real root device, use
 `--fstab` and provide a valid _/etc/fstab_.
 
 *hostonly_cmdline=*"__{yes|no}__"::
-Store host-specific kernel command-line arguments in the initramfs when
-set to "yes". If left unset, it automatically enables when **hostonly="yes"**
-(unless running inside a chroot or inside a container). (default=unset)
+Store host-specific kernel command-line arguments, such as `root=`,
+`rootflags=` and `resume=`, in the initramfs when set to "yes". (default=no)
++
+These arguments belong to the boot loader or the UKI, or are found by
+systemd-gpt-auto-generator. A copy in the initramfs goes stale when they
+change, and it is wrong when dracut runs in a chroot or a container. Up to
+dracut 113, they were stored by default in host-only mode, except inside a
+chroot or a container. dracut warns when the kernel command line has no
+`root=` and this option is not set.
++
+The storage arguments are controlled by **hostonly_storage** instead.
+
+*hostonly_storage=*"__{yes|no}__"::
+Store the storage arguments of the host in the initramfs when set to "yes".
+If left unset, it enables when **hostonly_cmdline="yes"** is configured, and
+when **hostonly="yes"**, also inside a chroot, but not inside a container.
+(default=unset)
++
+A storage argument sets up a storage device that is not set up at all without
+it, unless `rd.auto` is given on the kernel command line:
+`rd.luks.uuid=` (crypt), `rd.md.uuid=` (mdraid), `rd.dm.uuid=` (dmraid) and
+`rd.cio_accept=` (cio_ignore). For storage that is reached over the network,
+these are the arguments that connect to it, together with the network
+configuration that is needed for that: `netroot=iscsi:`,
+`rd.iscsi.initiator=`, `rd.iscsi.firmware=` and `rd.iscsi.ibft=` (iscsi),
+`fcoe=` and `ifname=` (fcoe), `rd.nvmf.discover=`, `rd.nvmf.hostnqn=`,
+`rd.nvmf.hostid=` and `rd.nvmf.nm=` (nvmf), and `ip=` and `rd.neednet=1`.
+A storage argument describes the devices of the host, or for network storage
+the host itself (initiator name, network interfaces, NVMe host NQN), so it is
+also correct in a chroot, as long as the chroot is the system the initramfs is
+built for.
++
+The other arguments stay with **hostonly_cmdline**: the ones that use a
+device, such as `root=`, `rootflags=`, `resume=` and `rd.zipl=`, and the ones
+that only narrow down or speed up an activation that happens anyway, such as
+`rd.lvm.lv=`, `rd.lunmask=` and `rd.driver.pre=`. Without `rd.lvm.lv=`, all
+LVM volume groups are activated, so the boot loader can choose any root
+device on LVM.
++
+The storage arguments are only stored in the initramfs, not in the `.cmdline`
+section of a UKI, where systemd would see them, too: for example,
+systemd-cryptsetup-generator skips all crypttab entries that are not listed
+with `rd.luks.uuid=` on the kernel command line.
++
+The storage arguments also limit the activation to the devices they name. To
+boot from another LUKS device or RAID array than the ones found when the
+initramfs was built, add its `rd.luks.uuid=` or `rd.md.uuid=`, or `rd.auto`, to
+the kernel command line, or use **hostonly_storage="no"**.
 
 *hostonly_nics+=*" [__<nic>__[ __<nic>__ ...]] "::
 Only enable listed NICs in the initramfs. The list can be empty, so other
@@ -425,7 +470,7 @@ This configuration option applies only to kernel-install.
 For systems that use the ++nvmf++ module for booting from NVMe over Fabrics
 (NVMeoF), specify how to set command line options for NVMe subsystems that are
 listed in the NVMe Boot Firmware Table (NBFT). This option only has an effect
-if ++hostonly_cmdline++ is set to ++yes++.  If set to ++static++, generate
+if ++hostonly_storage++ is set to ++yes++.  If set to ++static++, generate
 cmdline entries for all NVMe subsystems detected while the initramfs was
 built. If set to ++nbft++, don't generate any entries for NVMe subsystems using
 the ++tcp++ transport (i.e. rely on NBFT parsing for detecting NVMe subsystems

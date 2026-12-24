@@ -214,10 +214,10 @@ end'
 
 # called by dracut
 install() {
-    if [[ $hostonly_cmdline == "yes" ]]; then
+    if [[ $hostonly_storage == "yes" ]]; then
         local _nvmf_args
         _nvmf_args=$(cmdline)
-        [[ "$_nvmf_args" ]] && printf "%s" "$_nvmf_args" >> "${initdir}/etc/cmdline.d/20-nvmf-args.conf"
+        [[ "$_nvmf_args" ]] && printf "%s" "$_nvmf_args" >> "${initdir}/etc/cmdline.d/20-nvmf-args.storage.conf"
     fi
     inst_simple -H "/etc/nvme/hostnqn"
     inst_simple -H "/etc/nvme/hostid"

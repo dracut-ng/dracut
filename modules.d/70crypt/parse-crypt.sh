@@ -160,15 +160,39 @@ else
             if [ $is_keysource -eq 0 ]; then
                 uuid=$luksid
                 while [ "$uuid" != "${uuid#*-}" ]; do uuid=${uuid%%-*}${uuid#*-}; done
-                printf -- '[ -e /dev/disk/by-id/dm-uuid-CRYPT-LUKS?-*%s*-* ] || exit 1\n' "$uuid" \
-                    >> "$hookdir/initqueue/finished/90-crypt.sh"
+                # optional: a stale rd.luks.uuid= must not stop the boot
+                {
+                    printf -- '[ -e /dev/disk/by-id/dm-uuid-CRYPT-LUKS?-*%s*-* ] || ' "$uuid"
+                    printf -- '{ initqueue_timed_out && warn "crypto LUKS UUID %s not found, continuing without it"; } || exit 1\n' "$luksid"
+                } >> "$hookdir/initqueue/finished/90-crypt.sh"
                 {
                     printf -- '[ -e /dev/disk/by-uuid/*%s* ] || ' "$luksid"
                     printf -- 'warn "crypto LUKS UUID "%s" not found"\n' "$luksid"
                 } >> "$hookdir/emergency/90-crypt.sh"
             fi
         done
-    elif getargbool 0 rd.auto; then
+    fi
+
+    # rd.auto also unlocks the LUKS devices that are not listed above, e.g.
+    # when the listed ones were stored in the initramfs (hostonly_storage).
+    if getargbool 0 rd.auto; then
+        # The listed devices are already handled by the rules above.
+        if [ -n "$PARTUUID" ]; then
+            _luks_key=ID_PART_ENTRY_UUID
+            _luks_ids=$PARTUUID
+        elif [ -n "$SERIAL" ]; then
+            _luks_key=ID_SERIAL_SHORT
+            _luks_ids=$SERIAL
+        else
+            _luks_key=ID_FS_UUID
+            _luks_ids=$LUKS
+        fi
+        for _luks_id in $_luks_ids; do
+            _luks_id=${_luks_id#keysource:}
+            printf -- 'ENV{%s}=="*%s*", GOTO="luks_end"\n' "$_luks_key" "${_luks_id##luks-}"
+        done >> /etc/udev/rules.d/70-luks.rules.new
+        unset _luks_key _luks_ids _luks_id
+
         if [ -z "${DRACUT_SYSTEMD-}" ]; then
             {
                 printf -- 'ENV{ID_FS_TYPE}=="crypto_LUKS", RUN+="%s ' "$(command -v initqueue)"

@@ -5,10 +5,8 @@ depends() {
     local deps
     deps="udev-rules"
 
-    if [[ $hostonly_cmdline == "yes" ]]; then
-        if [[ -n ${host_devs[*]} ]] || [[ -n ${user_devs[*]} ]]; then
-            deps+=" initqueue"
-        fi
+    if [[ -n ${host_devs[*]} ]] || [[ -n ${user_devs[*]} ]]; then
+        deps+=" initqueue"
     fi
 
     echo "$deps"
@@ -127,58 +125,68 @@ install() {
     mkdir -p "${initdir}/usr/lib"
     touch "${initdir}/usr/lib/clock-epoch"
 
-    ## save host_devs which we need bring up
-    if [[ $hostonly_cmdline == "yes" ]]; then
-        if [[ -n ${host_devs[*]} ]] || [[ -n ${user_devs[*]} ]]; then
-            dracut_need_initqueue
-        fi
-        if [[ -f $initdir/lib/dracut/need-initqueue ]] || ! dracut_module_included "systemd"; then
-            (
-                if dracut_module_included "systemd"; then
-                    export DRACUT_SYSTEMD=1
-                fi
-                export PREFIX="$initdir"
-                export hookdir=/var/lib/dracut/hooks
+    # Wait for the devices that are needed to boot. The devices the user asked
+    # for (--add-device, --mount, add_device=) are waited for until they show
+    # up. The host devices that dracut found itself, such as /usr or /boot, are
+    # only waited for up to rd.retry, and then the boot continues with a
+    # warning, so that a device that is gone, e.g. after a disk was replaced,
+    # does not stop the boot if it is not needed for it. The root device is
+    # waited for through root=, swap devices through resume=, and the ESP not
+    # at all.
+    if [[ -n ${host_devs[*]} ]] || [[ -n ${user_devs[*]} ]]; then
+        dracut_need_initqueue
+    fi
+    if [[ -f $initdir/lib/dracut/need-initqueue ]] || ! dracut_module_included "systemd"; then
+        (
+            if dracut_module_included "systemd"; then
+                export DRACUT_SYSTEMD=1
+            fi
+            export PREFIX="$initdir"
+            export hookdir=/var/lib/dracut/hooks
 
-                # shellcheck source=dracut-dev-lib.sh
-                . "$moddir/dracut-dev-lib.sh"
+            # shellcheck source=dracut-dev-lib.sh
+            . "$moddir/dracut-dev-lib.sh"
 
-                for _dev in "${host_devs[@]}"; do
-                    for _dev2 in "${root_devs[@]}"; do
-                        [[ $_dev == "$_dev2" ]] && continue 2
-                    done
-
-                    # We only actually wait for real devs - swap is only needed
-                    # for resume and udev rules generated when parsing resume=
-                    # argument take care of the waiting for us
-                    for _dev2 in "${swap_devs[@]}"; do
-                        [[ $_dev == "$_dev2" ]] && continue 2
-                    done
-
-                    _pdev=$(get_persistent_dev "$_dev")
-
-                    case "$_pdev" in
-                        /dev/?*) wait_for_dev "$_pdev" "infinity" ;;
-                        *) ;;
-                    esac
+            for _dev in "${host_devs[@]}"; do
+                for _dev2 in "${root_devs[@]}"; do
+                    [[ $_dev == "$_dev2" ]] && continue 2
                 done
 
-                for _dev in "${user_devs[@]}"; do
-
-                    case "$_dev" in
-                        /dev/?*) wait_for_dev "$_dev" "infinity" ;;
-                        *) ;;
-                    esac
-
-                    _pdev=$(get_persistent_dev "$_dev")
-                    [[ $_dev == "$_pdev" ]] && continue
-
-                    case "$_pdev" in
-                        /dev/?*) wait_for_dev "$_pdev" "infinity" ;;
-                        *) ;;
-                    esac
+                # We only actually wait for real devs - swap is only needed
+                # for resume and udev rules generated when parsing resume=
+                # argument take care of the waiting for us
+                for _dev2 in "${swap_devs[@]}"; do
+                    [[ $_dev == "$_dev2" ]] && continue 2
                 done
-            )
-        fi
+
+                # devices not needed to switch root, e.g. the ESP
+                for _dev2 in "${nowait_devs[@]}"; do
+                    [[ $_dev == "$_dev2" ]] && continue 2
+                done
+
+                _pdev=$(get_persistent_dev "$_dev")
+
+                case "$_pdev" in
+                    /dev/?*) wait_for_dev -o "$_pdev" ;;
+                    *) ;;
+                esac
+            done
+
+            for _dev in "${user_devs[@]}"; do
+
+                case "$_dev" in
+                    /dev/?*) wait_for_dev "$_dev" "infinity" ;;
+                    *) ;;
+                esac
+
+                _pdev=$(get_persistent_dev "$_dev")
+                [[ $_dev == "$_pdev" ]] && continue
+
+                case "$_pdev" in
+                    /dev/?*) wait_for_dev "$_pdev" "infinity" ;;
+                    *) ;;
+                esac
+            done
+        )
     fi
 }

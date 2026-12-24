@@ -199,6 +199,13 @@ Creates initial ramdisk images for preloading modules
                          are doing.
   --hostonly-cmdline    Store kernel command line arguments needed
                          in the initramfs.
+  --hostonly-storage    Store the kernel command line arguments without
+                         which the host's storage devices are not set up
+                         at boot (LUKS, MD RAID, iSCSI, ...) in the
+                         initramfs.
+  --no-hostonly-storage Do not store the kernel command line arguments
+                         without which the host's storage devices are not
+                         set up at boot.
   --no-hostonly-cmdline Do not store kernel command line arguments needed
                          in the initramfs.
   --no-hostonly-default-device
@@ -319,12 +326,27 @@ long_version() {
     echo "dracut $DRACUT_VERSION"
 }
 
-# Fills up host_devs stack variable and makes sure there are no duplicates
+# Fills up host_devs stack variable and makes sure there are no duplicates.
+# With --nowait, the devices are not needed to switch root (e.g. the ESP):
+# what is needed to access them is included, but the initramfs does not wait
+# for them, unless they are also pushed without --nowait.
 push_host_devs() {
-    local _dev
+    local _dev _i _nowait=""
+    if [[ ${1-} == --nowait ]]; then
+        _nowait=1
+        shift
+    fi
     for _dev in "$@"; do
         [[ -z $_dev ]] && continue
-        [[ " ${host_devs[*]} " == *" $_dev "* ]] && continue
+        if [[ $_nowait ]]; then
+            [[ " ${host_devs[*]} " == *" $_dev "* ]] && continue
+            nowait_devs+=("$_dev")
+        else
+            for _i in "${!nowait_devs[@]}"; do
+                [[ ${nowait_devs[_i]} == "$_dev" ]] && unset 'nowait_devs[_i]'
+            done
+            [[ " ${host_devs[*]} " == *" $_dev "* ]] && continue
+        fi
         host_devs+=("$_dev")
     done
 }
@@ -452,6 +474,8 @@ rearrange_params() {
             --long hostonly-mode: \
             --long hostonly-cmdline \
             --long no-hostonly-cmdline \
+            --long hostonly-storage \
+            --long no-hostonly-storage \
             --long no-hostonly-default-device \
             --long persistent-policy: \
             --long fstab \
@@ -587,6 +611,7 @@ fscks=
 fstab_lines=()
 fw_dir=
 hostonly_cmdline=
+hostonly_storage=
 kernel_only=
 kmsgloglvl=
 libdirs=
@@ -895,6 +920,12 @@ while :; do
                 --no-hostonly-cmdline)
                     hostonly_cmdline_l="no"
                     ;;
+                --hostonly-storage)
+                    hostonly_storage_l="yes"
+                    ;;
+                --no-hostonly-storage)
+                    hostonly_storage_l="no"
+                    ;;
                 --no-hostonly-default-device)
                     hostonly_default_device="no"
                     ;;
@@ -1174,6 +1205,7 @@ drivers_dir="${drivers_dir%"${drivers_dir##*[!/]}"}"
 [[ $prefix == "/" ]] && unset prefix
 [[ $hostonly_l ]] && hostonly=$hostonly_l
 [[ $hostonly_cmdline_l ]] && hostonly_cmdline=$hostonly_cmdline_l
+[[ $hostonly_storage_l ]] && hostonly_storage=$hostonly_storage_l
 [[ $hostonly_mode_l ]] && hostonly_mode=$hostonly_mode_l
 # shellcheck disable=SC2034
 [[ $i18n_install_all_l ]] && i18n_install_all=$i18n_install_all_l
@@ -1411,19 +1443,42 @@ if [[ ${hostonly-} ]]; then
     fi
 fi
 
-if [[ ${hostonly-} ]] && ! [[ $hostonly_cmdline ]] && ! is_chroot; then
-    # Enable hostonly-cmdline by default in hostonly mode (unless in chroot)
-    hostonly_cmdline="yes"
-fi
-
+in_container=""
 if type -P systemd-detect-virt &> /dev/null && container=$(systemd-detect-virt -c) &> /dev/null; then
     export DRACUT_NO_MKNOD=1
     dinfo "Detected $container container."
+    in_container="yes"
+fi
 
-    if [[ ${hostonly-} ]] && ! [[ $hostonly_cmdline ]]; then
-        # Disable hostonly-cmdline by default in hostonly mode when container detected
-        hostonly_cmdline="no"
+# Storage arguments set up a storage device that is not set up at all without
+# them, unless rd.auto is given: rd.luks.uuid=, rd.md.uuid=, rd.dm.uuid=,
+# rd.cio_accept=, and the arguments that connect to iSCSI, FCoE and NVMe over
+# Fabrics storage. They describe the devices of the system the initramfs is
+# built for, like the rest of a host-only initramfs, so unlike root= and
+# resume= they are also stored in a chroot. In a container, the initramfs is
+# usually built for another system, and dracut only sees the hardware of the
+# build system, so they are not stored there by default. Arguments that only
+# narrow down or speed up an activation that happens anyway (rd.lvm.lv=,
+# rd.lunmask=, rd.driver.pre=) stay with hostonly_cmdline, so that the boot
+# loader can still choose another root device. A configured
+# hostonly_cmdline="yes" still stores all arguments.
+if ! [[ $hostonly_storage ]]; then
+    if [[ $hostonly_cmdline == "yes" ]] || { [[ ${hostonly-} ]] && ! [[ $in_container ]]; }; then
+        hostonly_storage="yes"
     fi
+fi
+
+# root=, resume= and the other boot parameters belong to the boot loader or
+# the UKI, or are found by systemd-gpt-auto-generator. A copy in the initramfs
+# goes stale when they change, and is wrong when dracut runs in a chroot or a
+# container, so do not store them by default.
+if ! [[ $hostonly_cmdline ]]; then
+    # Up to dracut 113, they were stored by default in host-only mode, unless
+    # in a chroot or a container: warn below where this changes something.
+    if [[ ${hostonly-} ]] && ! [[ $in_container ]] && ! is_chroot; then
+        hostonly_cmdline_was_default="yes"
+    fi
+    hostonly_cmdline="no"
 fi
 
 case $hostonly_mode in
@@ -2139,6 +2194,17 @@ omit_drivers=${omit_drivers//-/_}
 
 ((${#kernel_cmdline_l[@]})) && kernel_cmdline+=" ${kernel_cmdline_l[*]} "
 
+if [[ ${hostonly_cmdline_was_default-} ]]; then
+    if [[ -r /proc/cmdline ]] && ! [[ " $(< /proc/cmdline) " == *[[:space:]]root=* ]]; then
+        dwarning "The kernel command line has no root=, and dracut no longer stores root= in the initramfs by default."
+        dwarning 'Make sure that the boot loader passes root=, or that systemd-gpt-auto-generator can find the root partition, or set hostonly_cmdline="yes".'
+    fi
+    if [[ $uefi == yes ]] && ! [[ $kernel_cmdline ]]; then
+        dwarning "The UKI gets no .cmdline section, as hostonly_cmdline is no longer enabled by default."
+        dwarning 'Make sure that the boot loader passes root=, or set kernel_cmdline or hostonly_cmdline="yes".'
+    fi
+fi
+
 omit_drivers_corrected=""
 for d in $omit_drivers; do
     [[ " $drivers $add_drivers " == *\ $d\ * ]] && continue
@@ -2377,6 +2443,7 @@ declare -A host_fs_types=()
 declare -a host_devs=()
 declare -a root_devs=()
 declare -a swap_devs=()
+declare -a nowait_devs=()
 declare -a user_devs=()
 
 for line in "${fstab_lines[@]}"; do
@@ -2450,6 +2517,13 @@ if [[ ${hostonly-} ]] && [[ $hostonly_default_device != "no" ]]; then
         "/boot/efi" \
         "/boot/zipl" \
         "/efi"; do
+        # the ESP is not needed to switch root: only include what is
+        # needed to access it, e.g. to repair it in the initramfs, but
+        # do not wait for it at boot
+        case $mp in
+            /boot/efi | /efi) _push_opts=(--nowait) ;;
+            *) _push_opts=() ;;
+        esac
         mp=$(readlink -f "${dracutsysrootdir-}$mp")
         mountpoint "$mp" > /dev/null 2>&1 || continue
         _dev=$(find_block_device "$mp")
@@ -2458,17 +2532,17 @@ if [[ ${hostonly-} ]] && [[ $hostonly_default_device != "no" ]]; then
             _bdev=$(readlink -f "/dev/block/$_dev")
             [[ -b $_bdev ]] && _dev=$_bdev
             [[ $mp == "/" ]] && root_devs+=("$_dev")
-            push_host_devs "$_dev"
+            push_host_devs "${_push_opts[@]}" "$_dev"
         fi
         if [[ $(find_mp_fstype "$mp") == btrfs ]]; then
             for i in $(btrfs_devs "$mp"); do
                 [[ $mp == "/" ]] && root_devs+=("$i")
-                push_host_devs "$i"
+                push_host_devs "${_push_opts[@]}" "$i"
             done
         elif [[ $(find_mp_fstype "$mp") == zfs ]]; then
             for i in $(zfs_devs "$(findmnt -n -o SOURCE "$mp")"); do
                 [[ $mp == "/" ]] && root_devs+=("$i")
-                push_host_devs "$i"
+                push_host_devs "${_push_opts[@]}" "$i"
             done
         fi
 
@@ -2535,6 +2609,7 @@ fi
 
 unset m
 unset rest
+unset _push_opts
 
 _get_fs_type() {
     [[ $1 ]] || return
@@ -2579,10 +2654,10 @@ export initdir dracutbasedir \
     omit_drivers mdadmconf lvmconf root_devs \
     use_fstab fstab_lines libdirs fscks nofscks ro_mnt \
     stdloglvl sysloglvl fileloglvl kmsgloglvl logfile \
-    host_fs_types host_devs user_devs swap_devs sshkey add_fstab \
+    host_fs_types host_devs user_devs swap_devs nowait_devs sshkey add_fstab \
     DRACUT_VERSION \
     prefix filesystems drivers \
-    hostonly_cmdline loginstall \
+    hostonly_cmdline hostonly_storage loginstall \
     squashdir squash_compress
 
 if [[ $printconfig ]]; then
@@ -2597,6 +2672,7 @@ if [[ $printconfig ]]; then
         fscks \
         fw_dir \
         hostonly_cmdline \
+        hostonly_storage \
         initrdname \
         kernel_only \
         kmsgloglvl \
@@ -3056,7 +3132,7 @@ if ! (echo "$PARMS_TO_STORE" > "$initdir"/lib/dracut/build-parameter.txt); then
     exit 1
 fi
 
-if [[ $hostonly_cmdline == "yes" ]]; then
+if [[ $hostonly_cmdline == "yes" ]] || [[ $hostonly_storage == "yes" ]]; then
     unset _stored_cmdline
     if [[ -d $initdir/etc/cmdline.d ]]; then
         dinfo "Stored kernel commandline:"
@@ -3501,6 +3577,11 @@ if [[ $uefi == yes ]]; then
         if [ -d "$initdir/etc/cmdline.d" ]; then
             for conf in "$initdir"/etc/cmdline.d/*.conf; do
                 [ -e "$conf" ] || continue
+                # The storage arguments are read from etc/cmdline.d in the
+                # initramfs. In .cmdline, systemd would see them, too, and e.g.
+                # systemd-cryptsetup-generator would skip all crypttab entries
+                # that are not listed with rd.luks.uuid=.
+                [[ $conf == *.storage.conf ]] && continue
                 printf "%s " "$(< "$conf")" >> "$uefi_outdir/cmdline.txt"
             done
         elif [ -e "/proc/cmdline" ]; then

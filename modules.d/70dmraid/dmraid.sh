@@ -22,8 +22,9 @@ if [ -n "$DM_RAIDS" ] || getargbool 0 rd.auto; then
     info "Found dmraid sets:"
     echo "$SETS" | vinfo
 
-    if [ -n "$DM_RAIDS" ]; then
-        # only activate specified DM RAIDS
+    if [ -n "$DM_RAIDS" ] && ! getargbool 0 rd.auto; then
+        # only activate specified DM RAIDS, unless rd.auto asks for all of
+        # them, e.g. when the specified ones were stored in the initramfs
         for r in $DM_RAIDS; do
             for s in $SETS; do
                 if [ "${s##"$r"}" != "$s" ]; then

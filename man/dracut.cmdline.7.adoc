@@ -81,6 +81,10 @@ rootfstype=ext4
 **rd.auto** **rd.auto=1**::
     enable autoassembly of special devices like cryptoLUKS, dmraid, mdraid or
     lvm. Default is off as of dracut version >= 024.
+    This also assembles the LUKS, MD RAID and DM RAID devices that are not
+    listed with _rd.luks.uuid=_, _rd.md.uuid=_ or _rd.dm.uuid=_, for example
+    when these were stored in the initramfs (see **hostonly_storage** in
+    *dracut.conf*(5)).
 
 **rd.hostonly=0**::
     removes all compiled in configuration of the host system the initramfs image
@@ -160,6 +164,10 @@ Misc
     The default is 180 seconds. After 2/3 of the time, degraded raids are force
     started. If you have hardware, which takes a very long time to announce its
     drives, you might want to extend this value.
+    The devices that are named by _rd.luks.uuid=_ or _rd.md.uuid=_, and the
+    devices of the host that a host-only initramfs waits for, such as the one
+    of _/usr_, are waited for this long, too. If they do not show up, dracut
+    warns and continues to boot.
     Requires the dracut 'initqueue' module.
 
 **rd.timeout=**__<seconds>__::
