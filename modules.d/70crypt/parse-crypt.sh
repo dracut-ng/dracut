@@ -160,8 +160,11 @@ else
             if [ $is_keysource -eq 0 ]; then
                 uuid=$luksid
                 while [ "$uuid" != "${uuid#*-}" ]; do uuid=${uuid%%-*}${uuid#*-}; done
-                printf -- '[ -e /dev/disk/by-id/dm-uuid-CRYPT-LUKS?-*%s*-* ] || exit 1\n' "$uuid" \
-                    >> "$hookdir/initqueue/finished/90-crypt.sh"
+                # optional: a stale rd.luks.uuid= must not stop the boot
+                {
+                    printf -- '[ -e /dev/disk/by-id/dm-uuid-CRYPT-LUKS?-*%s*-* ] || ' "$uuid"
+                    printf -- '{ initqueue_timed_out && warn "crypto LUKS UUID %s not found, continuing without it"; } || exit 1\n' "$luksid"
+                } >> "$hookdir/initqueue/finished/90-crypt.sh"
                 {
                     printf -- '[ -e /dev/disk/by-uuid/*%s* ] || ' "$luksid"
                     printf -- 'warn "crypto LUKS UUID "%s" not found"\n' "$luksid"
