@@ -74,7 +74,16 @@ test_setup() {
     done
     build_ext4_image "$TESTDIR/rootfs" "$TESTDIR"/root.img dracut
 
-    test_dracut "${dracut_args[@]}"
+    # Devices requested with --add-device are always waited for (with an
+    # initqueue/finished hook), independent of --hostonly-cmdline
+    test_dracut "${dracut_args[@]}" \
+        --add-device /dev/disk/by-id/scsi-0QEMU_QEMU_HARDDISK_marker
+
+    if ! lsinitrd "$TESTDIR"/initramfs.testing \
+        | grep -E 'initqueue/finished/devexists-.*scsi-0QEMU_QEMU_HARDDISK_marker\.sh$' > /dev/null; then
+        echo "Error: no initqueue hook to wait for the device given with --add-device" >&2
+        return 1
+    fi
 }
 
 # shellcheck disable=SC1090
