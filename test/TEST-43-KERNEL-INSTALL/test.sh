@@ -64,19 +64,21 @@ check_initrd_lookup() {
     fi
 }
 
-# Run dracut without an output file and check where it puts the initrd.
+# Run dracut without an output file and check where it puts the image.
 # Usage: check_entry_token <content of entry-token file> <KERNEL_INSTALL_ENTRY_TOKEN>
-#                          <expected directory> [<dracut option>...]
+#                          <expected directory or UKI name> [<dracut option>...]
 # The array boot_dirs contains the directories to create in /boot.
 check_entry_token() {
     local token_file_content="$1" token_env="$2" expected="$3"
     shift 3
     local dir="$TESTDIR"/entry-token
+    local image="$expected/$KVERSION/initrd"
+    [[ $expected == *.efi ]] && image="EFI/Linux/$expected"
 
     rm -rf "$dir"
     # "Default" makes dracut use that name instead of the machine-id
     mkdir -p "$dir"/etc-kernel "$dir"/usr-lib-kernel "$dir"/boot/loader/entries "${boot_dirs[@]/#/"$dir"/boot/}" \
-        "$dir/boot/$expected/$KVERSION"
+        "$dir/boot/${image%/*}"
     printf "%s" "$token_file_content" > "$dir"/etc-kernel/entry-token
     # only used with --entry-token auto
     echo vendor-token > "$dir"/usr-lib-kernel/entry-token
@@ -84,14 +86,14 @@ check_entry_token() {
     KERNEL_INSTALL_ENTRY_TOKEN="$token_env" with_test_boot "$dir" \
         "$DRACUT" --tmpdir "$TESTDIR" -m base --no-kernel --kver "$KVERSION" -f "$@"
 
-    if [[ ! -s "$dir/boot/$expected/$KVERSION/initrd" ]]; then
-        echo "Error: dracut did not create /boot/$expected/$KVERSION/initrd, found:" >&2
+    if [[ ! -s "$dir/boot/$image" ]]; then
+        echo "Error: dracut did not create /boot/$image, found:" >&2
         find "$dir"/boot -type f >&2
         return 1
     fi
 
     # the lookup does not know the environment variable or option used to create the initrd
-    if [[ $expected != "$token_env" && $* != *--entry-token* ]]; then
+    if [[ $image == */initrd && $expected != "$token_env" && $* != *--entry-token* ]]; then
         check_initrd_lookup "$dir" "/boot/$expected/$KVERSION/initrd"
     fi
     rm -rf "$dir"
@@ -139,6 +141,24 @@ test_entry_token() {
         echo "Error: dracut accepted an invalid entry token type" >&2
         return 1
     fi
+
+    # UKI name
+    if ! compgen -G "/usr/lib/systemd/boot/efi/linux*.efi.stub" > /dev/null; then
+        echo "No UEFI stub found, skipping the UKI name checks"
+        return 0
+    fi
+    # the kernel image may be in /boot, which is hidden by the bind mount
+    cp "$KIMAGE" "$TESTDIR"/vmlinuz-uki
+    local build_id uki_args=(--uefi --kernel-image "$TESTDIR"/vmlinuz-uki)
+    # shellcheck disable=SC1091
+    build_id="$(. /etc/os-release && echo "${BUILD_ID-}")"
+    # the fallback to the machine-id directory must not change the UKI name
+    boot_dirs=(Default/"$KVERSION")
+    check_entry_token $'file-token\n' "" "linux-$KVERSION-Default${build_id:+-$build_id}.efi" "${uki_args[@]}"
+    check_entry_token $'file-token\n' "" "file-token-$KVERSION.efi" "${uki_args[@]}" --entry-token auto
+    check_entry_token $'file-token\n' "" "$os_id-$KVERSION.efi" "${uki_args[@]}" --entry-token os-id
+    check_entry_token $'file-token\n' env-token "file-token-$KVERSION.efi" \
+        "${uki_args[@]}" --entry-token auto --sysroot "$TESTDIR"/sysroot
 }
 
 test_setup() {
