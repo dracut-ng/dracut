@@ -21,6 +21,5 @@ jobs:
             container: fedora:rawhide
             skip: |
                 41  # https://github.com/systemd/mkosi/issues/4538
-                48 arm  # https://github.com/dracut-ng/dracut/issues/3021
                 60  # https://github.com/dracut-ng/dracut/issues/2522
                 74  # dracut cannot install systemd-networkd, which systemd-storagetm needs

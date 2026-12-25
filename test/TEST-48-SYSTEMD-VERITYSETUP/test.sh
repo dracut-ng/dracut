@@ -25,7 +25,7 @@ test_run() {
     test_marker_reset
     "$testdir"/run-qemu \
         "${disk_args[@]}" \
-        -append "root=/dev/mapper/root ro $TEST_KERNEL_CMDLINE" \
+        -append "root=/dev/mapper/root ro systemd.default_device_timeout_sec=0 $TEST_KERNEL_CMDLINE" \
         -initrd "$TESTDIR"/initramfs.testing
 
     test_marker_check
