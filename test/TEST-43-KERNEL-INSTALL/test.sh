@@ -31,19 +31,21 @@ test_run() {
     test_marker_check
 }
 
-# Run dracut without an output file and check where it puts the initrd. /boot and
+# Run dracut without an output file and check where it puts the image. /boot and
 # /etc/kernel are bind mounted in a private mount namespace to not touch the host.
 # Usage: check_entry_token <content of entry-token file> <KERNEL_INSTALL_ENTRY_TOKEN>
-#                          <expected directory> [<dracut option>...]
+#                          <expected directory or UKI name> [<dracut option>...]
 check_entry_token() {
     local token_file_content="$1" token_env="$2" expected="$3"
     shift 3
     local dir="$TESTDIR"/entry-token
+    local image="$expected/$KVERSION/initrd"
+    [[ $expected == *.efi ]] && image="EFI/Linux/$expected"
 
     rm -rf "$dir"
     # "Default" makes dracut use that name instead of the machine-id
     mkdir -p "$dir"/etc-kernel "$dir"/boot/loader/entries \
-        "$dir"/boot/{Default,file-token,env-token,"$expected"}/"$KVERSION"
+        "$dir"/boot/{Default,file-token,env-token}/"$KVERSION" "$dir/boot/${image%/*}"
     printf "%s" "$token_file_content" > "$dir"/etc-kernel/entry-token
 
     # shellcheck disable=SC2016
@@ -51,8 +53,8 @@ check_entry_token() {
         mount --bind "$1"/boot /boot && mount --bind "$1"/etc-kernel /etc/kernel && shift && exec "$@"
     ' sh "$dir" "$DRACUT" --tmpdir "$TESTDIR" -m base --no-kernel --kver "$KVERSION" -f "$@"
 
-    if [[ ! -s "$dir/boot/$expected/$KVERSION/initrd" ]]; then
-        echo "Error: dracut did not create /boot/$expected/$KVERSION/initrd, found:" >&2
+    if [[ ! -s "$dir/boot/$image" ]]; then
+        echo "Error: dracut did not create /boot/$image, found:" >&2
         find "$dir"/boot -type f >&2
         return 1
     fi
@@ -81,6 +83,20 @@ test_entry_token() {
         echo "Error: dracut accepted an invalid entry token type" >&2
         return 1
     fi
+
+    # UKI name
+    if ! compgen -G "/usr/lib/systemd/boot/efi/linux*.efi.stub" > /dev/null; then
+        echo "No UEFI stub found, skipping the UKI name checks"
+        return 0
+    fi
+    # the kernel image may be in /boot, which is hidden by the bind mount
+    cp "$KIMAGE" "$TESTDIR"/vmlinuz-uki
+    local build_id uki_args=(--uefi --kernel-image "$TESTDIR"/vmlinuz-uki)
+    # shellcheck disable=SC1091
+    build_id="$(. /etc/os-release && echo "${BUILD_ID-}")"
+    check_entry_token $'file-token\n' "" "linux-$KVERSION-Default${build_id:+-$build_id}.efi" "${uki_args[@]}"
+    check_entry_token $'file-token\n' "" "file-token-$KVERSION.efi" "${uki_args[@]}" --entry-token auto
+    check_entry_token $'file-token\n' "" "$os_id-$KVERSION.efi" "${uki_args[@]}" --entry-token os-id
 }
 
 test_setup() {

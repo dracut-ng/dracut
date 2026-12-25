@@ -1355,7 +1355,12 @@ if ! [[ $outfile ]]; then
             fi
         fi
         mkdir -p "${dracutsysrootdir-}$efidir/Linux"
-        outfile="${dracutsysrootdir-}$efidir/Linux/linux-$kernel${MACHINE_ID:+-${MACHINE_ID}}${BUILD_ID:+-${BUILD_ID}}.efi"
+        if [[ ${entry_token-} ]]; then
+            # same name as used by kernel-install (90-uki-copy.install)
+            outfile="${dracutsysrootdir-}$efidir/Linux/${ENTRY_TOKEN}-$kernel.efi"
+        else
+            outfile="${dracutsysrootdir-}$efidir/Linux/linux-$kernel${MACHINE_ID:+-${MACHINE_ID}}${BUILD_ID:+-${BUILD_ID}}.efi"
+        fi
     else
         if ! [[ $initrdname ]]; then
             initrdname="initramfs-${kernel}.img"

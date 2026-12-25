@@ -359,7 +359,9 @@ _<EFI>/EFI/Linux/linux-$kernel$-<MACHINE_ID>-<BUILD_ID>.efi_.
 <EFI> might be _/efi_, _/boot_ or _/boot/efi_ depending on where the ESP
 partition is mounted. The `<BUILD_ID>` is taken from `BUILD_ID` in
 _/usr/lib/os-release_ or if it exists _/etc/os-release_ and is left out,
-if `BUILD_ID` is non-existent or empty.
+if `BUILD_ID` is non-existent or empty. If *entry_token=* is set, the default
+output filename is _<EFI>/EFI/Linux/<ENTRY_TOKEN>-$kernel.efi_, like the one
+used by **kernel-install**.
 
 *machine_id=*"__{yes|no}__"::
 Affects the default output filename of the UEFI executable, including the
