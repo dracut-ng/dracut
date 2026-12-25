@@ -1008,7 +1008,9 @@ export DRACUT_ARCH=${DRACUT_ARCH:-$(uname -m)}
 # These config variables needs to be exported for dracut-install.
 export add_dlopen_features="" omit_dlopen_features=""
 
+kernel_guessed=
 if ! [[ $kernel ]] && [[ $regenerate_all_l != "yes" ]]; then
+    kernel_guessed=yes
     if [[ -z ${dracutsysrootdir-} ]] \
         && type -P systemd-detect-virt &> /dev/null && ! systemd-detect-virt -c &> /dev/null && ! systemd-detect-virt -r &> /dev/null; then
         kernel="$(uname -r)"
@@ -1321,6 +1323,14 @@ if ! [[ $outfile ]]; then
     fi
 fi
 
+# Without kernel drivers, the initramfs is not made for a specific kernel. The
+# guessed kernel version was only needed for the default output file, so do not
+# let $kernel point to a possibly wrong kernel. A UEFI executable contains a
+# kernel image, so it still needs the version.
+if [[ $no_kernel == yes ]] && [[ $kernel_guessed ]] && [[ $uefi != yes ]]; then
+    kernel=
+fi
+
 # eliminate IFS hackery when messing with fw_dir
 export DRACUT_FIRMWARE_PATH=${fw_dir// /:}
 fw_dir=${fw_dir//:/ }
@@ -1452,7 +1462,8 @@ fi
 
 if [[ -z $DRACUT_KMODDIR_OVERRIDE && -n $drivers_dir ]]; then
     drivers_basename="${drivers_dir##*/}"
-    if [[ -n $drivers_basename && $drivers_basename != "$kernel" ]]; then
+    if [[ -n $drivers_basename && $drivers_basename != "$kernel" ]] \
+        && [[ $kernel || $no_kernel != yes ]]; then
         dfatal "The provided directory where to look for kernel modules ($drivers_basename)"
         dfatal "does not match the kernel version set for the initramfs ($kernel)."
         dfatal "Set DRACUT_KMODDIR_OVERRIDE=1 to ignore this check."
@@ -1515,6 +1526,8 @@ export LC_MESSAGES=C kernel
 
 if [[ ${drivers_dir-} ]]; then
     srcmods="$drivers_dir"
+elif [[ $no_kernel == yes ]] && ! [[ $kernel ]]; then
+    srcmods=
 else
     srcmods="$(realpath "${dracutsysrootdir-}/lib/modules/$kernel" 2> /dev/null)" \
         || srcmods="${dracutsysrootdir-}/lib/modules/$kernel"
