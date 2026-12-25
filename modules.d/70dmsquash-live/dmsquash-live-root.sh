@@ -102,7 +102,7 @@ det_img_fs() {
     echo "${fstype%%\"*}"
 }
 
-CMDLINE=$(getcmdline)
+getcmdline > /dev/null
 for arg in $CMDLINE; do
     case $arg in
         ro | rw) liverw=$arg ;;

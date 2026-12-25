@@ -226,7 +226,7 @@ write_fs_tab() {
 
     _rw=0
 
-    CMDLINE=$(getcmdline)
+    getcmdline > /dev/null
     for _o in $CMDLINE; do
         case $_o in
             rw)

@@ -15,7 +15,8 @@ if ! getargbool 1 'rd.hostonly'; then
     [ -f /tmp/99-cmdline-ask.conf ] && mv /tmp/99-cmdline-ask.conf /etc/cmdline.d/99-cmdline-ask.conf
 fi
 
-info "Using kernel command line parameters:" "$(getcmdline)"
+getcmdline > /dev/null
+info "Using kernel command line parameters:" "$CMDLINE"
 
 getargbool 0 rd.udev.log_level=info -d rd.udev.log-priority=info -d rd.udev.info -d -y rdudevinfo \
     && echo 'udev_log=info' >> /etc/udev/udev.conf

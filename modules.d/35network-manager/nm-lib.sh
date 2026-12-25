@@ -8,11 +8,13 @@ nm_generate_connections() {
     else
         rm -f /run/NetworkManager/system-connections/*
         if [ -x /usr/libexec/nm-initrd-generator ]; then
-            # shellcheck disable=SC2046
-            /usr/libexec/nm-initrd-generator -- $(getcmdline)
+            getcmdline > /dev/null
+            # shellcheck disable=SC2086
+            /usr/libexec/nm-initrd-generator -- $CMDLINE
         elif [ -x /usr/lib/nm-initrd-generator ]; then
-            # shellcheck disable=SC2046
-            /usr/lib/nm-initrd-generator -- $(getcmdline)
+            getcmdline > /dev/null
+            # shellcheck disable=SC2086
+            /usr/lib/nm-initrd-generator -- $CMDLINE
         else
             warn "nm-initrd-generator not found"
         fi
