@@ -31,6 +31,46 @@ test_run() {
     test_marker_check
 }
 
+# Run dracut without an output file and check where it puts the initrd. /boot and
+# /etc/kernel are bind mounted in a private mount namespace to not touch the host.
+# Usage: check_entry_token <content of entry-token file> <KERNEL_INSTALL_ENTRY_TOKEN>
+#                          <expected directory> [<dracut option>...]
+check_entry_token() {
+    local token_file_content="$1" token_env="$2" expected="$3"
+    shift 3
+    local dir="$TESTDIR"/entry-token
+
+    rm -rf "$dir"
+    # "Default" makes dracut use that name instead of the machine-id
+    mkdir -p "$dir"/etc-kernel "$dir"/boot/loader/entries \
+        "$dir"/boot/{Default,file-token,env-token}/"$KVERSION"
+    printf "%s" "$token_file_content" > "$dir"/etc-kernel/entry-token
+
+    # shellcheck disable=SC2016
+    KERNEL_INSTALL_ENTRY_TOKEN="$token_env" unshare -m sh -c '
+        mount --bind "$1"/boot /boot && mount --bind "$1"/etc-kernel /etc/kernel && shift && exec "$@"
+    ' sh "$dir" "$DRACUT" --tmpdir "$TESTDIR" -m base --no-kernel --kver "$KVERSION" -f "$@"
+
+    if [[ ! -s "$dir/boot/$expected/$KVERSION/initrd" ]]; then
+        echo "Error: dracut did not create /boot/$expected/$KVERSION/initrd, found:" >&2
+        find "$dir"/boot -type f >&2
+        return 1
+    fi
+    rm -rf "$dir"
+}
+
+test_entry_token() {
+    mkdir -p /boot /etc/kernel
+    check_entry_token $'file-token\n' "" file-token
+    check_entry_token $'file-token\n' env-token env-token
+    # an empty entry token is ignored
+    check_entry_token "" "" Default
+    check_entry_token $'\n' "" Default
+    # the environment variable describes the host and is ignored with --sysroot
+    ln -sfn / "$TESTDIR"/sysroot
+    check_entry_token $'file-token\n' env-token file-token --sysroot "$TESTDIR"/sysroot
+}
+
 test_setup() {
     # shellcheck source=./dracut-functions.sh
     . "$PKGLIBDIR"/dracut-functions.sh
@@ -54,6 +94,8 @@ test_setup() {
 
     # enable rescue boot config
     cp "${basedir}"/dracut.conf.d/rescue/*.conf /run/initramfs/dracut.conf.d/
+
+    test_entry_token
 
     # using kernell-install to invoke dracut
     mkdir -p "$BOOT_ROOT/$TOKEN/$KVERSION" "$BOOT_ROOT/loader/entries" "$BOOT_ROOT/$TOKEN/0-rescue/loader/entries"

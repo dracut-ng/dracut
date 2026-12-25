@@ -21,6 +21,12 @@ If <kernel version> is omitted, then the version of the actual running
 kernel is used. If <image> is omitted or empty, the default location will be
 determined by the local configuration or Linux distribution policy.
 
+If the boot partition contains _loader/entries_ and a directory named after the
+entry token, the default location is _<ENTRY_TOKEN>/<kernel version>/initrd_ on
+that partition. The entry token is taken from `$KERNEL_INSTALL_ENTRY_TOKEN`
+(ignored with **--sysroot**) or _/etc/kernel/entry-token_. If neither is set, the
+machine ID is used.
+
 dracut creates an initial image used by the kernel for preloading the block
 device modules (such as IDE, SCSI or RAID) which are needed to access the root
 filesystem, mount the root filesystem and boot into the real system.
