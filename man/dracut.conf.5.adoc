@@ -365,6 +365,14 @@ if `BUILD_ID` is non-existent or empty.
 Affects the default output filename of the UEFI executable, including the
 `<MACHINE_ID>` part (default=yes).
 
+*entry_token=*"__<token>__"::
+Sets the entry token, which is part of the default output path.
+Takes the same values as **kernel-install --entry-token=**: _auto_,
+_machine-id_, _os-id_ (`ID` from os-release), _os-image-id_ (`IMAGE_ID` from
+os-release) or _literal:<string>_. With _auto_ the configured entry token is
+used, or else the machine ID, `IMAGE_ID` or `ID`.
+Takes precedence over *machine_id=*.
+
 *uefi_stub=*"_<file>_"::
 Specifies the UEFI stub loader, which will load the attached kernel,
 initramfs and kernel command line and boots the kernel. The default is

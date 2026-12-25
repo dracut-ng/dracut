@@ -43,7 +43,7 @@ check_entry_token() {
     rm -rf "$dir"
     # "Default" makes dracut use that name instead of the machine-id
     mkdir -p "$dir"/etc-kernel "$dir"/boot/loader/entries \
-        "$dir"/boot/{Default,file-token,env-token}/"$KVERSION"
+        "$dir"/boot/{Default,file-token,env-token,"$expected"}/"$KVERSION"
     printf "%s" "$token_file_content" > "$dir"/etc-kernel/entry-token
 
     # shellcheck disable=SC2016
@@ -69,6 +69,18 @@ test_entry_token() {
     # the environment variable describes the host and is ignored with --sysroot
     ln -sfn / "$TESTDIR"/sysroot
     check_entry_token $'file-token\n' env-token file-token --sysroot "$TESTDIR"/sysroot
+
+    # --entry-token
+    local os_id
+    # shellcheck disable=SC1091
+    os_id="$(. /etc/os-release && echo "$ID")"
+    check_entry_token $'file-token\n' env-token "$os_id" --entry-token os-id
+    check_entry_token $'file-token\n' env-token custom --entry-token=literal:custom
+    check_entry_token $'file-token\n' "" file-token --entry-token auto --no-machineid
+    if check_entry_token "" "" Default --entry-token invalid; then
+        echo "Error: dracut accepted an invalid entry token type" >&2
+        return 1
+    fi
 }
 
 test_setup() {
