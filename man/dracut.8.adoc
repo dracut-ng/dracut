@@ -21,6 +21,12 @@ If <kernel version> is omitted, then the version of the actual running
 kernel is used. If <image> is omitted or empty, the default location will be
 determined by the local configuration or Linux distribution policy.
 
+If the boot partition contains _loader/entries_ and a directory named after the
+entry token, the default location is _<ENTRY_TOKEN>/<kernel version>/initrd_ on
+that partition. The entry token is taken from `$KERNEL_INSTALL_ENTRY_TOKEN`
+(ignored with **--sysroot**) or _/etc/kernel/entry-token_. If neither is set, the
+machine ID is used. Use **--entry-token** to override it.
+
 dracut creates an initial image used by the kernel for preloading the block
 device modules (such as IDE, SCSI or RAID) which are needed to access the root
 filesystem, mount the root filesystem and boot into the real system.
@@ -658,7 +664,9 @@ and no /etc/cmdline/*.conf will be generated into the initramfs.
     <EFI> might be _/efi_, _/boot_ or _/boot/efi_ depending on where the ESP
     partition is mounted. The <BUILD_ID> is taken from BUILD_ID in
     _/usr/lib/os-release_ or if it exists _/etc/os-release_ and is left out,
-    if BUILD_ID is non-existent or empty.
+    if BUILD_ID is non-existent or empty. With **--entry-token**, the default
+    output filename is _<EFI>/EFI/Linux/<ENTRY_TOKEN>-$kernel.efi_, like the one
+    used by **kernel-install**.
 
 **--ukify**::
     Enables using ukify to create UKI (default).
@@ -672,6 +680,14 @@ and no /etc/cmdline/*.conf will be generated into the initramfs.
 **--no-machineid**::
     Affects the default output filename of **--uefi** and will discard the
     <MACHINE_ID> part.
+
+**--entry-token** _<token>_::
+    Sets the entry token, which is part of the default output path.
+    Takes the same values as **kernel-install --entry-token=**: _auto_,
+    _machine-id_, _os-id_ (`ID` from os-release), _os-image-id_ (`IMAGE_ID` from
+    os-release) or _literal:<string>_. With _auto_ the configured entry token is
+    used, or else the machine ID, `IMAGE_ID` or `ID`.
+    Takes precedence over **--no-machineid**.
 
 **--uefi-stub** _<file>_::
     Specifies the UEFI stub loader, which will load the attached kernel,
