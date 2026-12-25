@@ -532,6 +532,15 @@ static int library_install(const char *src, const char *lib)
         return ret;
 }
 
+static bool path_in_dir(const char *path, const char *prefix, size_t prefixlen)
+{
+        return prefix
+               && strncmp(path, prefix, prefixlen) == 0
+               && (path[prefixlen] == '/' || path[prefixlen] == '\0');
+}
+
+#define path_in_sysrootdir(path) path_in_dir(path, sysrootdir, sysrootdirlen)
+
 static char *get_real_file(const char *src, bool fullyresolve)
 {
         struct stat sb;
@@ -541,12 +550,12 @@ static char *get_real_file(const char *src, bool fullyresolve)
         const char *fullsrcpath;
         _cleanup_free_ char *abspath = NULL;
 
-        if (sysrootdirlen) {
-                if (strncmp(src, sysrootdir, sysrootdirlen) == 0) {
+        if (sysrootdir) {
+                if (path_in_sysrootdir(src)) {
                         fullsrcpath = src;
                 } else {
                         _asprintf(&fullsrcpath_a, "%s/%s",
-                                  (sysrootdirlen ? sysrootdir : ""),
+                                  (sysrootdir ? sysrootdir : ""),
                                   (src[0] == '/' ? src + 1 : src));
                         fullsrcpath = fullsrcpath_a;
                 }
@@ -582,7 +591,7 @@ static char *get_real_file(const char *src, bool fullyresolve)
         }
 
         if (linktarget[0] == '/') {
-                _asprintf(&abspath, "%s%s", (sysrootdirlen ? sysrootdir : ""), linktarget);
+                _asprintf(&abspath, "%s%s", (sysrootdir ? sysrootdir : ""), linktarget);
         } else {
                 _asprintf(&abspath, "%.*s/%s", (int)dir_len(fullsrcpath), fullsrcpath, linktarget);
         }
@@ -1469,15 +1478,15 @@ static int dracut_install(const char *orig_src, const char *orig_dst, bool isdir
         char *hash_path = NULL;
         const char *src, *dst;
 
-        if (sysrootdirlen) {
-                if (strncmp(orig_src, sysrootdir, sysrootdirlen) == 0) {
+        if (sysrootdir) {
+                if (path_in_sysrootdir(orig_src)) {
                         src = orig_src + sysrootdirlen;
                         fullsrcpath = strdup(orig_src);
                 } else {
                         src = orig_src;
                         _asprintf(&fullsrcpath, "%s%s", sysrootdir, src);
                 }
-                if (strncmp(orig_dst, sysrootdir, sysrootdirlen) == 0)
+                if (path_in_sysrootdir(orig_dst))
                         dst = orig_dst + sysrootdirlen;
                 else
                         dst = orig_dst;
@@ -1535,10 +1544,7 @@ static int dracut_install(const char *orig_src, const char *orig_dst, bool isdir
 
                 if (resolvedeps && S_ISREG(sb.st_mode)) {
                         log_debug("'%s' already exists, but checking for any deps", fulldstpath);
-                        if (sysrootdirlen && (strncmp(fulldstpath, sysrootdir, sysrootdirlen) == 0))
-                                ret = resolve_deps(fulldstpath + sysrootdirlen, NULL);
-                        else
-                                ret = resolve_deps(fullsrcpath, NULL);
+                        ret = resolve_deps(fullsrcpath, NULL);
                 } else
                         log_debug("'%s' already exists", fulldstpath);
         } else {
@@ -1620,11 +1626,7 @@ static int dracut_install(const char *orig_src, const char *orig_dst, bool isdir
                 }
 
                 if (resolvedeps) {
-                        /* ensure fullsrcpath contains sysrootdir */
-                        if (sysrootdirlen && (strncmp(fullsrcpath, sysrootdir, sysrootdirlen) == 0))
-                                ret += resolve_deps(fullsrcpath + sysrootdirlen, NULL);
-                        else
-                                ret += resolve_deps(fullsrcpath, NULL);
+                        ret += resolve_deps(fullsrcpath, NULL);
                 }
                 if (arg_hmac) {
                         /* copy .hmac files also */
@@ -1802,7 +1804,7 @@ static int parse_argv(int argc, char *argv[])
                                 exit(EXIT_FAILURE);
                         }
                         /* ignore trailing '/' */
-                        if (sysrootdir[sysrootdirlen-1] == '/')
+                        while (sysrootdirlen && sysrootdir[sysrootdirlen-1] == '/')
                                 sysrootdirlen--;
                         break;
                 case 'p':
