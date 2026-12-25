@@ -31,6 +31,14 @@ test_setup() {
 
     grep 'hostonly' "$TESTDIR"/initrd/dracut.*/initramfs/lib/dracut/build-parameter.txt
 
+    # creating a UKI from a sysroot must not require a splash image
+    if compgen -G "/usr/lib/systemd/boot/efi/linux*.efi.stub" > /dev/null \
+        && command -v objcopy &> /dev/null; then
+        call_dracut --sysroot "$TESTDIR"/sysroot --tmpdir "$TESTDIR" -m base --no-kernel \
+            --uefi --kver "$(determine_kernel_version "$TESTDIR"/initramfs.testing)" \
+            -f "$TESTDIR"/sysroot.efi
+    fi
+
     if grep -q '^root:' /etc/shadow; then
         if ! grep -q '^root:' "$TESTDIR"/initrd/dracut.*/initramfs/etc/shadow; then
             echo "Entry for root in /etc/shadow is missing, failing the test."
