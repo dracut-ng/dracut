@@ -26,7 +26,7 @@ entry token, the default location is _<ENTRY_TOKEN>/<kernel version>/initrd_ on
 that partition. The entry token is taken from `$KERNEL_INSTALL_ENTRY_TOKEN`
 (ignored with **--sysroot**) or _/etc/kernel/entry-token_. If neither is set, or
 if only the machine ID directory contains a directory for the kernel version, the
-machine ID is used.
+machine ID is used. Use **--entry-token** to override it.
 
 dracut creates an initial image used by the kernel for preloading the block
 device modules (such as IDE, SCSI or RAID) which are needed to access the root
@@ -679,6 +679,18 @@ and no /etc/cmdline/*.conf will be generated into the initramfs.
 **--no-machineid**::
     Affects the default output filename of **--uefi** and will discard the
     <MACHINE_ID> part.
+
+**--entry-token** _<token>_::
+    Sets the entry token, which is part of the default output path.
+    Takes the same values as **kernel-install --entry-token=**: _auto_,
+    _machine-id_, _os-id_ (`ID` from os-release), _os-image-id_ (`IMAGE_ID` from
+    os-release) or _literal:<string>_. With _auto_ the configured entry token is
+    used, or else the machine ID, `IMAGE_ID` or `ID`. It is taken from
+    `$KERNEL_INSTALL_ENTRY_TOKEN` or the file _entry-token_ in
+    `$KERNEL_INSTALL_CONF_ROOT` or, if that is not set, in _/etc/kernel_ or
+    _/usr/lib/kernel_. The environment variables are ignored with **--sysroot**.
+    Takes precedence over **--no-machineid**. The entry token is used even if the
+    kernel version only has a directory named after the machine ID.
 
 **--uefi-stub** _<file>_::
     Specifies the UEFI stub loader, which will load the attached kernel,

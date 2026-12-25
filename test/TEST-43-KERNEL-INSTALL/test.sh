@@ -31,12 +31,13 @@ test_run() {
     test_marker_check
 }
 
-# Run a command with /boot and /etc/kernel bind mounted from the given directory in
-# a private mount namespace to not touch the host.
+# Run a command with /boot, /etc/kernel and /usr/lib/kernel bind mounted from the
+# given directory in a private mount namespace to not touch the host.
 with_test_boot() {
     # shellcheck disable=SC2016
     unshare -m sh -c '
-        mount --bind "$1"/boot /boot && mount --bind "$1"/etc-kernel /etc/kernel && shift && exec "$@"
+        mount --bind "$1"/boot /boot && mount --bind "$1"/etc-kernel /etc/kernel \
+            && mount --bind "$1"/usr-lib-kernel /usr/lib/kernel && shift && exec "$@"
     ' sh "$@"
 }
 
@@ -74,8 +75,11 @@ check_entry_token() {
 
     rm -rf "$dir"
     # "Default" makes dracut use that name instead of the machine-id
-    mkdir -p "$dir"/etc-kernel "$dir"/boot/loader/entries "${boot_dirs[@]/#/"$dir"/boot/}"
+    mkdir -p "$dir"/etc-kernel "$dir"/usr-lib-kernel "$dir"/boot/loader/entries "${boot_dirs[@]/#/"$dir"/boot/}" \
+        "$dir/boot/$expected/$KVERSION"
     printf "%s" "$token_file_content" > "$dir"/etc-kernel/entry-token
+    # only used with --entry-token auto
+    echo vendor-token > "$dir"/usr-lib-kernel/entry-token
 
     KERNEL_INSTALL_ENTRY_TOKEN="$token_env" with_test_boot "$dir" \
         "$DRACUT" --tmpdir "$TESTDIR" -m base --no-kernel --kver "$KVERSION" -f "$@"
@@ -86,8 +90,8 @@ check_entry_token() {
         return 1
     fi
 
-    # the lookup does not know the environment variable used to create the initrd
-    if [[ $expected != "$token_env" ]]; then
+    # the lookup does not know the environment variable or option used to create the initrd
+    if [[ $expected != "$token_env" && $* != *--entry-token* ]]; then
         check_initrd_lookup "$dir" "/boot/$expected/$KVERSION/initrd"
     fi
     rm -rf "$dir"
@@ -114,6 +118,27 @@ test_entry_token() {
     boot_dirs+=(file-token)
     check_entry_token $'file-token\n' "" Default
     check_entry_token $'file-token\n' "" Default --sysroot "$TESTDIR"/sysroot
+
+    # --entry-token
+    boot_dirs=({Default,file-token,env-token}/"$KVERSION")
+    local os_id
+    # shellcheck disable=SC1091
+    os_id="$(. /etc/os-release && echo "$ID")"
+    check_entry_token $'file-token\n' env-token "$os_id" --entry-token os-id
+    check_entry_token $'file-token\n' env-token custom --entry-token=literal:custom
+    check_entry_token $'file-token\n' "" file-token --entry-token auto --no-machineid
+    check_entry_token "" "" vendor-token --entry-token auto
+    # KERNEL_INSTALL_CONF_ROOT replaces the other directories, but not with --sysroot
+    mkdir -p "$TESTDIR"/conf-root
+    echo conf-token > "$TESTDIR"/conf-root/entry-token
+    KERNEL_INSTALL_CONF_ROOT="$TESTDIR"/conf-root \
+        check_entry_token $'file-token\n' "" conf-token --entry-token auto
+    KERNEL_INSTALL_CONF_ROOT="$TESTDIR"/conf-root \
+        check_entry_token $'file-token\n' "" file-token --entry-token auto --sysroot "$TESTDIR"/sysroot
+    if check_entry_token "" "" Default --entry-token invalid; then
+        echo "Error: dracut accepted an invalid entry token type" >&2
+        return 1
+    fi
 }
 
 test_setup() {
