@@ -31,6 +31,44 @@ test_run() {
     test_marker_check
 }
 
+# Run dracut without an output file, with the ESP mounted on /boot/efi and the
+# kernel missing in /boot. Uses a private mount namespace to not touch the host.
+# Usage: check_esp_output <expected initrd directory, empty if dracut should fail>
+#                         [<directory to create in the ESP>...]
+check_esp_output() {
+    # shellcheck disable=SC2016
+    unshare -m bash -euc '
+        dracut="$1" tmpdir="$2" kversion="$3" expected="$4"
+        shift 4
+
+        if mountpoint -q /efi; then umount /efi; fi
+        mount -t tmpfs tmpfs /boot
+        mkdir /boot/efi
+        mount -t tmpfs tmpfs /boot/efi
+        for dir in "$@"; do mkdir -p "/boot/efi/$dir"; done
+
+        ret=0
+        "$dracut" --tmpdir "$tmpdir" -m base --no-kernel --kver "$kversion" -f || ret=$?
+        # the name of the initrd in /boot depends on the distribution
+        found=$(find /boot -type f -exec dirname {} \;)
+        if [[ $found != "$expected" ]] || [[ $expected && $ret -ne 0 ]] || [[ ! $expected && $ret -eq 0 ]]; then
+            echo "Error: dracut exited with $ret and created an initrd in \"$found\" instead of \"$expected\"" >&2
+            exit 1
+        fi
+    ' bash "$DRACUT" "$TESTDIR" "$KVERSION" "$@"
+}
+
+test_esp_output() {
+    mkdir -p /boot
+
+    # ESP not used for boot entries, e.g. with GRUB
+    check_esp_output /boot
+    # "Default" makes dracut use that name instead of the machine-id
+    check_esp_output "/boot/efi/Default/$KVERSION" "Default/$KVERSION"
+    # systemd-boot without a directory for the kernel
+    check_esp_output "" loader/entries
+}
+
 test_setup() {
     # shellcheck source=./dracut-functions.sh
     . "$PKGLIBDIR"/dracut-functions.sh
@@ -54,6 +92,8 @@ test_setup() {
 
     # enable rescue boot config
     cp "${basedir}"/dracut.conf.d/rescue/*.conf /run/initramfs/dracut.conf.d/
+
+    test_esp_output
 
     # using kernell-install to invoke dracut
     mkdir -p "$BOOT_ROOT/$TOKEN/$KVERSION" "$BOOT_ROOT/loader/entries" "$BOOT_ROOT/$TOKEN/0-rescue/loader/entries"
