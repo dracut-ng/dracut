@@ -42,24 +42,33 @@ run_target() {
 # well-known port 4420, but picks a random one, which it prints as:
 #   NVMe-TCP: ... Listening on ipv4 (port <port>)
 # The target QEMU is daemonized and therefore not covered by the QEMU timeout
-# of run-qemu, so give up after $QEMU_TIMEOUT seconds (default: 20 minutes).
+# of run-qemu, so give up after $QEMU_TIMEOUT seconds. The default is 2 minutes
+# with KVM, to fail before the CI job is cancelled, and 20 minutes without KVM.
+# On failure print the log of the target, since nothing else shows it.
 wait_for_target_listening() {
     local target_log="$1"
-    local server_pid deadline port=
+    local server_pid deadline timeout=1200 port=
+
+    # same check as in run-qemu
+    if [[ -z ${NO_KVM-} && -c /dev/kvm && -r /dev/kvm && -w /dev/kvm ]]; then
+        timeout=120
+    fi
 
     server_pid=$(cat "$TESTDIR"/server.pid)
-    deadline=$((SECONDS + ${QEMU_TIMEOUT-1200}))
+    deadline=$((SECONDS + ${QEMU_TIMEOUT-$timeout}))
 
     echo "Waiting for systemd-storagetm to listen"
     while :; do
         port=$(sed -n 's/.*NVMe-TCP: .*Listening on ipv4 (port \([0-9]\+\)).*/\1/p' "$target_log" 2> /dev/null | head -n 1)
         [[ $port ]] && break
         if ! test -f "/proc/$server_pid/status"; then
-            echo "Error: Target QEMU process $server_pid is gone. Please check $target_log for failures." >&2
+            cat "$target_log" >&2 || :
+            echo "Error: Target QEMU process $server_pid is gone. Please check the log of the target above." >&2
             return 1
         fi
         if ((SECONDS >= deadline)); then
-            echo "Error: systemd-storagetm did not start listening in time. Please check $target_log for failures." >&2
+            cat "$target_log" >&2 || :
+            echo "Error: systemd-storagetm did not start listening in time. Please check the log of the target above." >&2
             return 1
         fi
         sleep 1
