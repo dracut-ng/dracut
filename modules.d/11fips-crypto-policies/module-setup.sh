@@ -17,7 +17,7 @@ depends() {
 
 # called by dracut
 install() {
-    inst_hook pre-pivot 01 "$moddir/fips-crypto-policies.sh"
+    inst_hook pre-pivot 55 "$moddir/fips-crypto-policies.sh"
 
     inst_multiple mount
 }
