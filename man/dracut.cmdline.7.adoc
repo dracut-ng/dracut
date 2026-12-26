@@ -62,15 +62,22 @@ rootfstype=ext4
 **rootflags=**__<mount options>__::
     specify additional mount options for the root filesystem. If not set,
     _/etc/fstab_ of the real root will be parsed for special mount options and
-    mounted accordingly.
+    mounted accordingly. A read-only or read-write flag in **rootflags=** is
+    overridden by the **ro** or **rw** option, regardless of their order on the
+    kernel command line.
 
 **ro**::
     force mounting _/_ and _/usr_ (if it is a separate device) read-only.  If
     none of ro and rw is present, both are mounted according to _/etc/fstab_.
+    This takes precedence over a read-write flag in **rootflags=**; for
+    example, both **ro rootflags=rw** and **rootflags=rw ro** mount _/_
+    read-only.
 
 **rw**::
     force mounting _/_ and _/usr_ (if it is a separate device) read-write.
-    See also ro option.
+    See also ro option. This takes precedence over a read-only flag in
+    **rootflags=**; for example, both **rw rootflags=ro** and
+    **rootflags=ro rw** mount _/_ read-write.
 
 **rootfallback=**__<path to blockdevice>__::
     specify the block device to use as the root filesystem, if the normal root
