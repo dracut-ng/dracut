@@ -7,7 +7,17 @@ check() {
 
 # called by dracut
 installkernel() {
-    local _fipsmodules _mod _bootfstype
+    local _fipsmodules _mod _bootfstype _mp _dev
+    local -A _esp_drvs
+
+    # shellcheck disable=SC2317,SC2329  # called later by check_block_and_slaves_all
+    record_esp_drv() {
+        for _mod in $(get_dev_module "/dev/block/$1") $(get_blockdev_drv_through_sys "/sys/dev/block/$1"); do
+            _esp_drvs["$_mod"]="$_mod"
+        done
+        ((${#_esp_drvs[@]} > 0))
+    }
+
     if [[ -f "${srcmods}/modules.fips" ]]; then
         read -d '' -r _fipsmodules < "${srcmods}/modules.fips"
     else
@@ -48,6 +58,21 @@ installkernel() {
             hostonly='' instmods "$_bootfstype"
         else
             dwarning "Can't determine fs type for /boot, FIPS check may fail."
+        fi
+    fi
+
+    # When booting a UKI, fips.sh mounts the ESP to check the integrity of the
+    # UKI. The ESP is not part of host_devs, so the drivers for its disk are not
+    # installed by default in strict hostonly mode.
+    if [[ $hostonly ]] && [[ $hostonly_mode == "strict" ]]; then
+        for _mp in /boot/efi /efi; do
+            _mp=$(readlink -f "${dracutsysrootdir-}$_mp")
+            mountpoint "$_mp" > /dev/null 2>&1 || continue
+            _dev=$(find_block_device "$_mp") || continue
+            check_block_and_slaves_all record_esp_drv "$_dev"
+        done
+        if ((${#_esp_drvs[@]} > 0)); then
+            hostonly='' instmods sd_mod "${_esp_drvs[@]}"
         fi
     fi
 }
