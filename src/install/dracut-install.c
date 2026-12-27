@@ -397,6 +397,8 @@ static int cp(const char *src, const char *dst)
                 if (S_ISLNK(sb.st_mode))
                         goto normal_copy;
 
+                /* if src changed after lstat(), the clone fails and we copy normally */
+                // codeql[cpp/toctou-race-condition]
                 source_desc = open(src, O_RDONLY | O_CLOEXEC);
                 if (source_desc < 0)
                         goto normal_copy;
@@ -1234,6 +1236,8 @@ static int resolve_deps(const char *src, Hashmap *pdeps)
                 return -ENOMEM;
         }
 
+        /* the path is given by the caller, who runs as root */
+        // codeql[cpp/path-injection]
         _cleanup_close_ int fd = open(fullsrcpath, O_RDONLY | O_CLOEXEC);
         if (fd < 0) {
                 log_error("ERROR: cannot open '%s': %m", fullsrcpath);
@@ -1641,6 +1645,8 @@ static int dracut_install(const char *orig_src, const char *orig_dst, bool isdir
                         ret += dracut_mkdir(fulldstpath);
                 } else {
                         log_info("cp '%s' '%s'", fullsrcpath, fulldstpath);
+                        /* the paths are given by the caller, who runs as root */
+                        // codeql[cpp/path-injection]
                         ret += cp(fullsrcpath, fulldstpath);
                 }
         }
@@ -2687,6 +2693,8 @@ static int install_modules(int argc, char **argv)
                         modalias_list(ctx);
                 } else {
                         _cleanup_fclose_ FILE *f = NULL;
+                        /* the file is set by dracut, which runs as root */
+                        // codeql[cpp/path-injection]
                         if ((f = fopen(modalias_file, "r"))) {
                                 char name[2048];
 

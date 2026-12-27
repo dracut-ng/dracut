@@ -271,6 +271,8 @@ char *strjoin(const char *x, ...)
         if (x) {
                 char *p;
 
+                /* r has room for all strings, counted above */
+                // codeql[cpp/unbounded-write]
                 p = stpcpy(r, x);
 
                 va_start(ap, x);

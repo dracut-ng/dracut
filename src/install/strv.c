@@ -264,6 +264,8 @@ char **strv_split(const char *s, const char *separator)
 
         i = 0;
         FOREACH_WORD_SEPARATOR(w, l, s, separator, state) {
+                /* l is the length of a word inside s */
+                // codeql[cpp/uncontrolled-allocation-size]
                 r[i] = strndup(w, l);
                 if (!r[i]) {
                         strv_free(r);
