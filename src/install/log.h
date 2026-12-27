@@ -42,7 +42,6 @@ typedef enum LogTarget {
 
 void log_set_target(LogTarget target);
 void log_set_max_level(int level);
-void log_set_facility(int facility);
 
 int log_set_target_from_string(const char *e);
 int log_set_max_level_from_string(const char *e);
@@ -53,17 +52,12 @@ void log_show_location(bool b);
 int log_show_color_from_string(const char *e);
 int log_show_location_from_string(const char *e);
 
-LogTarget log_get_target(void);
-int log_get_max_level(void);
-
 int log_open(void);
-void log_close(void);
 void log_forget_fds(void);
 
 void log_close_syslog(void);
 void log_close_journal(void);
 void log_close_kmsg(void);
-void log_close_console(void);
 
 void log_parse_environment(void);
 
@@ -73,7 +67,6 @@ int log_meta(int level, const char *file, unsigned int line, const char *func,
 int log_metav(int level, const char *file, unsigned int line, const char *func, const char *format, va_list ap);
 
 _noreturn_ void log_assert_failed(const char *text, const char *file, unsigned int line, const char *func);
-_noreturn_ void log_assert_failed_unreachable(const char *text, const char *file, unsigned int line, const char *func);
 
 /* This modifies the buffer passed! */
 int log_dump_internal(int level, const char *file, int line, const char *func, char *buffer);

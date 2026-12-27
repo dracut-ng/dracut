@@ -103,8 +103,6 @@ size_t page_size(void);
 #define streq(a,b) (strcmp((a),(b)) == 0)
 #define strneq(a, b, n) (strncmp((a), (b), (n)) == 0)
 
-bool streq_ptr(const char *a, const char *b);
-
 #define new(t, n) ((t*) malloc(sizeof(t)*(n)))
 
 #define new0(t, n) ((t*) calloc((n), sizeof(t)))
@@ -222,16 +220,12 @@ static inline int safe_atoi64(const char *s, int64_t *ret_i)
 }
 
 char *split(const char *c, size_t *l, const char *separator, char **state);
-char *split_quoted(const char *c, size_t *l, char **state);
 
 #define FOREACH_WORD(word, length, s, state)                            \
         for ((state) = NULL, (word) = split((s), &(length), WHITESPACE, &(state)); (word); (word) = split((s), &(length), WHITESPACE, &(state)))
 
 #define FOREACH_WORD_SEPARATOR(word, length, s, separator, state)       \
         for ((state) = NULL, (word) = split((s), &(length), (separator), &(state)); (word); (word) = split((s), &(length), (separator), &(state)))
-
-#define FOREACH_WORD_QUOTED(word, length, s, state)                     \
-        for ((state) = NULL, (word) = split_quoted((s), &(length), &(state)); (word); (word) = split_quoted((s), &(length), &(state)))
 
 pid_t get_parent_of_pid(pid_t pid, pid_t *ppid);
 int get_starttime_of_pid(pid_t pid, unsigned long long *st);
@@ -244,9 +238,6 @@ int read_full_file(const char *fn, char **contents, size_t *size);
 int parse_env_file(const char *fname, const char *separator, ...) _sentinel_;
 int load_env_file(const char *fname, char ***l);
 int write_env_file(const char *fname, char **l);
-
-char *strappend(const char *s, const char *suffix);
-char *strnappend(const char *s, const char *suffix, size_t length);
 
 char *replace_env(const char *format, char **env);
 char **replace_env_argv(char **argv, char **env);
@@ -271,15 +262,12 @@ int get_process_exe(pid_t pid, char **name);
 int get_process_uid(pid_t pid, uid_t *uid);
 
 char hexchar(int x);
-int unhexchar(char c);
 char octchar(int x);
-int unoctchar(char c);
 char decchar(int x);
 int undecchar(char c);
 
 char *cescape(const char *s);
 char *cunescape(const char *s);
-char *cunescape_length(const char *s, size_t length);
 
 char *xescape(const char *s, const char *bad);
 
@@ -473,8 +461,6 @@ int get_files_in_directory(const char *path, char ***list);
 
 char *join(const char *x, ...) _sentinel_;
 
-bool is_main_thread(void);
-
 bool in_charset(const char *s, const char *charset);
 
 int block_get_whole_disk(dev_t d, dev_t *ret);
@@ -597,11 +583,6 @@ char *strjoin(const char *x, ...) _sentinel_;
                         func(*p);                               \
         }                                                       \
         struct __useless_struct_to_allow_trailing_semicolon__
-
-char *split_quoted(const char *c, size_t *l, char **state);
-char *cunescape_length(const char *s, size_t length);
-int unhexchar(char c) _const_;
-int unoctchar(char c) _const_;
 
 int dracut_asprintf(char **restrict strp, const char *restrict fmt, ...);
 char *dirname_malloc(const char *path);

@@ -44,20 +44,6 @@ static bool show_location = false;
  * use here. */
 static char *log_abort_msg = NULL;
 
-void log_close_console(void)
-{
-
-        if (console_fd < 0)
-                return;
-
-        if (getpid() == 1) {
-                if (console_fd >= 3)
-                        close_nointr_nofail(console_fd);
-
-                console_fd = -1;
-        }
-}
-
 static int log_open_console(void)
 {
 
@@ -84,21 +70,11 @@ int log_open(void)
         return log_open_console();
 }
 
-void log_close(void)
-{
-        log_close_console();
-}
-
 void log_set_max_level(int level)
 {
         assert((level & LOG_PRIMASK) == level);
 
         log_max_level = level;
-}
-
-void log_set_facility(int facility)
-{
-        log_facility = facility;
 }
 
 static int write_to_console(int level, const char *file, unsigned int line, const char *func, const char *buffer)
@@ -225,11 +201,6 @@ _noreturn_ void log_assert_failed(const char *text, const char *file, unsigned i
         log_assert(text, file, line, func, "Assertion '%s' failed at %s:%u, function %s(). Aborting.");
 }
 
-_noreturn_ void log_assert_failed_unreachable(const char *text, const char *file, unsigned int line, const char *func)
-{
-        log_assert(text, file, line, func, "Code should not be reached '%s' at %s:%u, function %s(). Aborting.");
-}
-
 void log_set_target(LogTarget target)
 {
         assert(target >= 0);
@@ -281,16 +252,6 @@ void log_parse_environment(void)
                 if (log_set_max_level_from_string(e) < 0)
                         log_warning("Failed to parse log level %s. Ignoring.", e);
         }
-}
-
-LogTarget log_get_target(void)
-{
-        return log_target;
-}
-
-int log_get_max_level(void)
-{
-        return log_max_level;
 }
 
 static const char *const log_target_table[] = {
