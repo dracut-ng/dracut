@@ -35,8 +35,8 @@ for ifpath in /sys/class/net/*; do
                             ;;
                     esac
                 done
-                [ -n "$ntp_ipv4" ] && printf "new_ntp_servers=%s\n" "$(escape "$ntp_ipv4")"
-                [ -n "$ntp_ipv6" ] && printf "new_dhcp6_ntp_servers=%s\n" "$(escape "$ntp_ipv6")"
+                [ -n "$ntp_ipv4" ] && printf "new_ntp_servers='%s'\n" "$(escape "$ntp_ipv4")"
+                [ -n "$ntp_ipv6" ] && printf "new_dhcp6_ntp_servers='%s'\n" "$(escape "$ntp_ipv6")"
 
             } > "$dhcpopts_file"
         else
