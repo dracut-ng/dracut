@@ -321,7 +321,7 @@ ibft_to_cmdline() {
                         gw="[${gw}]"
                     fi
                 fi
-                if [ -n "$ip" ] && [ -n "$mask" ] || [ -n "$prefix" ]; then
+                if [ -n "$ip" ] && { [ -n "$mask" ] || [ -n "$prefix" ]; }; then
                     echo "ip=$ip::$gw:$mask:$hostname:$dev:none${dns1:+:$dns1}${dns2:+:$dns2}"
                 else
                     warn "${iface} does not contain a valid iBFT configuration"
