@@ -134,12 +134,12 @@ for p in $(getargs ip=); do
         # shellcheck disable=SC2003
         printf -- "ifname=%s:%s:%s:%s:%s:%s:%s\n" \
             "$dev" \
-            "$(expr substr "$dev" 3 2)" \
-            "$(expr substr "$dev" 5 2)" \
-            "$(expr substr "$dev" 7 2)" \
-            "$(expr substr "$dev" 9 2)" \
-            "$(expr substr "$dev" 11 2)" \
-            "$(expr substr "$dev" 13 2)" \
+            "$(expr substr "$dev" 4 2)" \
+            "$(expr substr "$dev" 6 2)" \
+            "$(expr substr "$dev" 8 2)" \
+            "$(expr substr "$dev" 10 2)" \
+            "$(expr substr "$dev" 12 2)" \
+            "$(expr substr "$dev" 14 2)" \
             >> /etc/cmdline.d/20-enx.conf
     fi
 done
