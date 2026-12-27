@@ -31,8 +31,39 @@ test_run() {
     test_marker_check
 }
 
-# Run dracut without an output file and check where it puts the initrd. /boot and
-# /etc/kernel are bind mounted in a private mount namespace to not touch the host.
+# Run a command with /boot and /etc/kernel bind mounted from the given directory in
+# a private mount namespace to not touch the host.
+with_test_boot() {
+    # shellcheck disable=SC2016
+    unshare -m sh -c '
+        mount --bind "$1"/boot /boot && mount --bind "$1"/etc-kernel /etc/kernel && shift && exec "$@"
+    ' sh "$@"
+}
+
+# Check that lsinitrd and dracut-initramfs-restore find the initrd.
+# Usage: check_initrd_lookup <directory for with_test_boot> <expected initrd>
+check_initrd_lookup() {
+    local dir="$1" expected="$2" found
+    local restore="$PKGLIBDIR/dracut-initramfs-restore"
+    [ -e "$restore" ] || restore="$PKGLIBDIR/dracut-initramfs-restore.sh"
+
+    found=$(with_test_boot "$dir" lsinitrd --kver "$KVERSION" | sed -n 's/^Image: \(.*\): .*/\1/p') || :
+    if [[ $found != "$expected" ]]; then
+        echo "Error: lsinitrd found '$found' instead of $expected" >&2
+        return 1
+    fi
+
+    # only run the lookup, the rest of the script unpacks the initrd to /run/initramfs
+    sed -n '/^find_initrd_for_kernel_version() {$/,/^}$/p' "$restore" > "$dir"/lookup.sh
+    # shellcheck disable=SC2016
+    found=$(with_test_boot "$dir" sh -ec '. "$1" && find_initrd_for_kernel_version "$2"' sh "$dir"/lookup.sh "$KVERSION")
+    if [[ $found != "$expected" ]]; then
+        echo "Error: dracut-initramfs-restore found '$found' instead of $expected" >&2
+        return 1
+    fi
+}
+
+# Run dracut without an output file and check where it puts the initrd.
 # Usage: check_entry_token <content of entry-token file> <KERNEL_INSTALL_ENTRY_TOKEN>
 #                          <expected directory> [<dracut option>...]
 # The array boot_dirs contains the directories to create in /boot.
@@ -46,15 +77,18 @@ check_entry_token() {
     mkdir -p "$dir"/etc-kernel "$dir"/boot/loader/entries "${boot_dirs[@]/#/"$dir"/boot/}"
     printf "%s" "$token_file_content" > "$dir"/etc-kernel/entry-token
 
-    # shellcheck disable=SC2016
-    KERNEL_INSTALL_ENTRY_TOKEN="$token_env" unshare -m sh -c '
-        mount --bind "$1"/boot /boot && mount --bind "$1"/etc-kernel /etc/kernel && shift && exec "$@"
-    ' sh "$dir" "$DRACUT" --tmpdir "$TESTDIR" -m base --no-kernel --kver "$KVERSION" -f "$@"
+    KERNEL_INSTALL_ENTRY_TOKEN="$token_env" with_test_boot "$dir" \
+        "$DRACUT" --tmpdir "$TESTDIR" -m base --no-kernel --kver "$KVERSION" -f "$@"
 
     if [[ ! -s "$dir/boot/$expected/$KVERSION/initrd" ]]; then
         echo "Error: dracut did not create /boot/$expected/$KVERSION/initrd, found:" >&2
         find "$dir"/boot -type f >&2
         return 1
+    fi
+
+    # the lookup does not know the environment variable used to create the initrd
+    if [[ $expected != "$token_env" ]]; then
+        check_initrd_lookup "$dir" "/boot/$expected/$KVERSION/initrd"
     fi
     rm -rf "$dir"
 }
@@ -64,6 +98,8 @@ test_entry_token() {
 
     mkdir -p /boot /etc/kernel
     check_entry_token $'file-token\n' "" file-token
+    # the newline at the end of the file is optional
+    check_entry_token file-token "" file-token
     check_entry_token $'file-token\n' env-token env-token
     # an empty entry token is ignored
     check_entry_token "" "" Default
