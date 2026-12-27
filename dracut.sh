@@ -997,7 +997,11 @@ export DRACUT_LOG_LEVEL=warning
     debug=yes
 }
 
-[[ ${dracutbasedir-} ]] || dracutbasedir="$(realpath "${BASH_SOURCE[0]%/*}/../lib/dracut")"
+if ! [[ ${dracutbasedir-} ]]; then
+    # resolve the script first, because it could be called through a symlink
+    dracutbasedir="$(realpath "${BASH_SOURCE[0]}")"
+    dracutbasedir="$(realpath "${dracutbasedir%/*}/../lib/dracut")"
+fi
 if [[ ! -d $dracutbasedir ]]; then
     printf "dracut[F]: base directory '%s' does not exist.\n" "$dracutbasedir" >&2
     exit 1
