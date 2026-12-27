@@ -391,14 +391,12 @@ static int cp(const char *src, const char *dst)
                 struct stat sb;
                 _cleanup_close_ int dest_desc = -1, source_desc = -1;
 
-                if (lstat(src, &sb) != 0)
-                        goto normal_copy;
-
-                if (S_ISLNK(sb.st_mode))
-                        goto normal_copy;
-
-                source_desc = open(src, O_RDONLY | O_CLOEXEC);
+                /* O_NOFOLLOW fails on a symlink, which the normal copy follows */
+                source_desc = open(src, O_RDONLY | O_CLOEXEC | O_NOFOLLOW);
                 if (source_desc < 0)
+                        goto normal_copy;
+
+                if (fstat(source_desc, &sb) != 0)
                         goto normal_copy;
 
                 dest_desc = open(dst, O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, sb.st_mode & ~S_IFMT);
