@@ -12,12 +12,7 @@ allowdiscards="-"
 
 # parse for allow-discards
 if [ -n "${DRACUT_SYSTEMD-}" ] || strstr "$(cryptsetup --help)" "allow-discards"; then
-    if discarduuids=$(getargs "rd.luks.allow-discards"); then
-        discarduuids=$(str_replace "$discarduuids" 'luks-' '')
-        if strstr " $discarduuids " " ${luks##luks-}"; then
-            allowdiscards="discard"
-        fi
-    elif getargbool 0 rd.luks.allow-discards; then
+    if luks_allow_discards "$luks"; then
         allowdiscards="discard"
     fi
 fi

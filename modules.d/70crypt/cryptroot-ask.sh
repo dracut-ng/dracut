@@ -118,17 +118,11 @@ done
 
 # parse for allow-discards
 if strstr "$(cryptsetup --help)" "allow-discards"; then
-    if discarduuids=$(getargs "rd.luks.allow-discards"); then
-        discarduuids=$(str_replace "$discarduuids" 'luks-' '')
-        if strstr " $discarduuids " " ${luksdev##luks-}"; then
-            allowdiscards="--allow-discards"
-        fi
-    elif getargbool 0 rd.luks.allow-discards; then
+    # match the UUID of the device, since $luksname can be a custom name
+    # shellcheck disable=SC2086
+    if luks_allow_discards "$(cryptsetup $cryptsetupopts luksUUID "$device" 2> /dev/null)"; then
         allowdiscards="--allow-discards"
     fi
-fi
-
-if strstr "$(cryptsetup --help)" "allow-discards"; then
     cryptsetupopts="$cryptsetupopts $allowdiscards"
 fi
 

@@ -2,6 +2,19 @@
 
 command -v getarg > /dev/null || . /lib/dracut-lib.sh
 
+# luks_allow_discards <LUKS UUID>
+# Returns OK if rd.luks.allow-discards enables discards for the LUKS device.
+# Without a value, the option applies to all devices. With values, it only
+# applies to devices whose UUID starts with one of them.
+luks_allow_discards() {
+    local _uuid _luksuuid="${1#luks-}"
+    for _uuid in $(getargs rd.luks.allow-discards); do
+        [ "$_uuid" = "rd.luks.allow-discards" ] && return 0
+        str_starts "$_luksuuid" "${_uuid#luks-}" && return 0
+    done
+    return 1
+}
+
 # check if the crypttab contains an entry for a LUKS UUID
 crypttab_contains() {
     local luks="$1"
