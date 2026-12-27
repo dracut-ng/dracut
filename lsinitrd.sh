@@ -121,9 +121,15 @@ if ! [[ $EXTRACTOR ]]; then
 fi
 
 if ! [[ $KERNEL_VERSION ]]; then
-    if type -P systemd-detect-virt &> /dev/null && ! systemd-detect-virt -c &> /dev/null && ! systemd-detect-virt -r &> /dev/null; then
+    if type -P systemd-detect-virt &> /dev/null; then
+        if ! systemd-detect-virt -c &> /dev/null && ! systemd-detect-virt -r &> /dev/null; then
+            KERNEL_VERSION="$(uname -r)"
+        fi
+    elif [[ -f "/lib/modules/$(uname -r)/modules.dep" ]]; then
+        # Might be a container or chroot, but the modules match the running kernel.
         KERNEL_VERSION="$(uname -r)"
-    else
+    fi
+    if ! [[ $KERNEL_VERSION ]]; then
         # shellcheck disable=SC2012
         KERNEL_VERSION="$(cd /lib/modules && ls -1v | tail -1)"
     fi

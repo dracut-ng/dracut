@@ -1013,10 +1013,17 @@ export DRACUT_ARCH=${DRACUT_ARCH:-$(uname -m)}
 export add_dlopen_features="" omit_dlopen_features=""
 
 if ! [[ $kernel ]] && [[ $regenerate_all_l != "yes" ]]; then
-    if [[ -z ${dracutsysrootdir-} ]] \
-        && type -P systemd-detect-virt &> /dev/null && ! systemd-detect-virt -c &> /dev/null && ! systemd-detect-virt -r &> /dev/null; then
-        kernel="$(uname -r)"
-    else
+    if [[ -z ${dracutsysrootdir-} ]]; then
+        if type -P systemd-detect-virt &> /dev/null; then
+            if ! systemd-detect-virt -c &> /dev/null && ! systemd-detect-virt -r &> /dev/null; then
+                kernel="$(uname -r)"
+            fi
+        elif [[ -f "/lib/modules/$(uname -r)/modules.dep" ]]; then
+            # Might be a container or chroot, but the modules match the running kernel.
+            kernel="$(uname -r)"
+        fi
+    fi
+    if ! [[ $kernel ]]; then
         # shellcheck disable=SC2012
         kernel="$(cd "${dracutsysrootdir-}"/lib/modules && ls -1v | tail -1)"
     fi
