@@ -38,7 +38,9 @@ the file _/run/initramfs/rdsosreport.txt_ is created, which can be saved to a
 (to be mounted by hand) partition (usually /boot) or a USB stick.
 Additional debugging info can be produced by adding **rd.debug** to the kernel
 command line. _/run/initramfs/rdsosreport.txt_ contains all logs and the output
-of some tools. It should be attached to any report about dracut problems.
+of some tools. It should be attached to any report about dracut problems. It can
+contain private data, such as serial numbers, MAC addresses, UUIDs, and host
+names. Check it before sharing it.
 
 Dracut is expected to run as the root user to have unrestricted access to the
 root filesystem during initramfs generation. Running dracut as any user other

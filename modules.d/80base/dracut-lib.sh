@@ -874,6 +874,7 @@ _emergency_shell() {
         /sbin/rdsosreport
         echo 'You might want to save "/run/initramfs/rdsosreport.txt" to a USB stick or /boot'
         echo 'after mounting them and attach it to a bug report.'
+        echo 'Check it for private data (e.g. serial numbers, MAC addresses) before sharing.'
         if ! RD_DEBUG='' getargbool 0 rd.debug -d -y rdnetdebug; then
             echo
             echo 'To get more debug information in the report,'
