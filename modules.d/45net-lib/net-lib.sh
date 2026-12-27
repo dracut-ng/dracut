@@ -274,10 +274,10 @@ ibft_to_cmdline() {
 
             [ -e "${iface}"/flags ] && read -r flags < "${iface}"/flags
             # Skip invalid interfaces
-            awk -- 'BEGIN { exit (!and('"$flags"',1)) }' || continue
+            [ $((flags & 1)) -ne 0 ] || continue
             # Skip interfaces not used for booting unless using multipath
             if ! getargbool 0 rd.iscsi.mp; then
-                awk -- 'BEGIN { exit (!and('"$flags"',2)) }' || continue
+                [ $((flags & 2)) -ne 0 ] || continue
             fi
             [ -e "${iface}"/dhcp ] && read -r dhcp < "${iface}"/dhcp
             [ -e "${iface}"/origin ] && read -r origin < "${iface}"/origin
