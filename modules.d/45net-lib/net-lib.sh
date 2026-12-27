@@ -110,6 +110,24 @@ ip_is_local() {
     return 1
 }
 
+# print the lines of stdin, skipping lines that were already printed
+uniq_lines() {
+    local _line _seen="
+"
+    while IFS= read -r _line || [ -n "$_line" ]; do
+        case "$_seen" in
+            *"
+$_line
+"*)
+                continue
+                ;;
+        esac
+        _seen="$_seen$_line
+"
+        printf '%s\n' "$_line"
+    done
+}
+
 ifdown() {
     local netif="$1"
     # ip down/flush ensures that routing info goes away as well
@@ -141,7 +159,7 @@ setup_net() {
     [ -e /tmp/dhclient."$netif".dhcpopts ] && . /tmp/dhclient."$netif".dhcpopts
     # set up resolv.conf
     [ -e /tmp/net."$netif".resolv.conf ] \
-        && awk '!array[$0]++' /tmp/net."$netif".resolv.conf > /etc/resolv.conf
+        && uniq_lines < /tmp/net."$netif".resolv.conf > /etc/resolv.conf
     # shellcheck disable=SC1090
     [ -e /tmp/net."$netif".gw ] && . /tmp/net."$netif".gw
 
