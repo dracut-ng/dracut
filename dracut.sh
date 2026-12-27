@@ -1555,6 +1555,12 @@ if [[ ${hostonly-} == "-h" ]] && [[ $no_kernel != yes ]]; then
     fi
 fi
 
+# created by the first dracut-install call that installs kernel modules
+# not needed with ACPI, since there are only a few platform devices
+if [[ $no_kernel != yes ]] && ! [[ -d /sys/firmware/acpi ]]; then
+    export DRACUT_SYSFS_MODULES_CACHE="${DRACUT_TMPDIR}/sysfs-modules"
+fi
+
 inst_symlink() {
     local _ret _hostonly_install _resolve_deps
     if [[ $1 == "-H" ]] && [[ $hostonly ]]; then

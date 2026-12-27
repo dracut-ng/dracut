@@ -91,6 +91,7 @@ FILE *logfile_f = NULL;
 static Hashmap *items = NULL;
 static Hashmap *items_failed = NULL;
 static Hashmap *modules_loaded = NULL;
+static Hashmap *modules_nodes = NULL;
 static Hashmap *modules_suppliers = NULL;
 static Hashmap *processed_suppliers = NULL;
 static Hashmap *processed_deps = NULL;
@@ -2344,7 +2345,20 @@ static void find_suppliers_for_sys_node(Hashmap *suppliers, const char *node_pat
         }
 }
 
-static void find_suppliers(struct kmod_ctx *ctx)
+static void add_module_node(const char *name, const char *node_path, size_t node_path_len)
+{
+        Hashmap *nodes = hashmap_get(modules_nodes, name);
+        if (nodes == NULL) {
+                nodes = hashmap_new(string_hash_func, string_compare_func);
+                hashmap_put(modules_nodes, strdup(name), nodes);
+        }
+
+        char *path = strndup(node_path, node_path_len);
+        if (hashmap_put(nodes, path, path) < 0)
+                free(path);
+}
+
+static void scan_modules_nodes(struct kmod_ctx *ctx)
 {
         _cleanup_fts_close_ FTS *fts = NULL;
         char *paths[] = { "/sys/devices/platform", NULL };
@@ -2358,13 +2372,7 @@ static void find_suppliers(struct kmod_ctx *ctx)
 
                         if (find_kmod_module_from_sysfs_driver(ctx, ftsent->fts_parent->fts_path, ftsent->fts_parent->fts_pathlen, &drv) >= 0) {
                                 const char *name = kmod_module_get_name(drv);
-                                Hashmap *suppliers = hashmap_get(modules_suppliers, name);
-                                if (suppliers == NULL) {
-                                        suppliers = hashmap_new(string_hash_func, string_compare_func);
-                                        hashmap_put(modules_suppliers, strdup(name), suppliers);
-                                }
-
-                                find_suppliers_for_sys_node(suppliers, ftsent->fts_parent->fts_path, ftsent->fts_parent->fts_pathlen);
+                                add_module_node(name, ftsent->fts_parent->fts_path, ftsent->fts_parent->fts_pathlen);
 
                                 /* Skip modalias check */
                                 continue;
@@ -2376,21 +2384,118 @@ static void find_suppliers(struct kmod_ctx *ctx)
                         kmod_list_foreach(l, list) {
                                 _cleanup_kmod_module_unref_ struct kmod_module *mod = kmod_module_get_module(l);
                                 const char *name = kmod_module_get_name(mod);
-                                Hashmap *suppliers = hashmap_get(modules_suppliers, name);
-                                if (suppliers == NULL) {
-                                        suppliers = hashmap_new(string_hash_func, string_compare_func);
-                                        hashmap_put(modules_suppliers, strdup(name), suppliers);
-                                }
-
-                                find_suppliers_for_sys_node(suppliers, ftsent->fts_parent->fts_path, ftsent->fts_parent->fts_pathlen);
+                                add_module_node(name, ftsent->fts_parent->fts_path, ftsent->fts_parent->fts_pathlen);
                         }
                 }
         }
 }
 
+/* The first line is the kernel module directory, since the modules of a node
+ * depend on it. The other lines are "<module> <sysfs node>". */
+static bool read_modules_nodes(const char *cache, const char *kernel_dir)
+{
+        _cleanup_fclose_ FILE *f = fopen(cache, "re");
+        if (f == NULL)
+                return false;
+
+        _cleanup_free_ char *line = NULL;
+        size_t size = 0;
+        ssize_t len = getline(&line, &size, f);
+        if (len <= 0 || line[len - 1] != '\n')
+                return false;
+        line[len - 1] = '\0';
+        if (!streq(line, kernel_dir))
+                return false;
+
+        while ((len = getline(&line, &size, f)) > 0) {
+                if (line[len - 1] == '\n')
+                        line[--len] = '\0';
+
+                char *node = strchr(line, ' ');
+                if (node == NULL)
+                        continue;
+                *node++ = '\0';
+                add_module_node(line, node, strlen(node));
+        }
+
+        return true;
+}
+
+/* The cache is optional, so failing to write it is not an error. */
+static void write_modules_nodes(const char *cache, const char *kernel_dir)
+{
+        _cleanup_free_ char *tmp = NULL;
+        _asprintf(&tmp, "%s.XXXXXX", cache);
+
+        int fd = mkostemp(tmp, O_CLOEXEC);
+        if (fd < 0) {
+                log_debug("Failed to create '%s': %m", tmp);
+                return;
+        }
+
+        FILE *f = fdopen(fd, "w");
+        if (f == NULL) {
+                close(fd);
+                unlink(tmp);
+                return;
+        }
+
+        fprintf(f, "%s\n", kernel_dir);
+
+        Iterator i, j;
+        Hashmap *nodes;
+        const char *name, *node;
+        HASHMAP_FOREACH_KEY(nodes, name, modules_nodes, i) {
+                HASHMAP_FOREACH(node, nodes, j) {
+                        fprintf(f, "%s %s\n", name, node);
+                }
+        }
+
+        bool failed = ferror(f);
+        if (fclose(f) != 0 || failed || rename(tmp, cache) < 0) {
+                log_debug("Failed to write '%s'", cache);
+                unlink(tmp);
+        }
+}
+
+/* Find the sysfs nodes of all modules. This is slow on systems with a device
+ * tree, so share the result between calls if DRACUT_SYSFS_MODULES_CACHE is set. */
+static void find_modules_nodes(struct kmod_ctx *ctx)
+{
+        const char *cache = getenv("DRACUT_SYSFS_MODULES_CACHE");
+        if (cache != NULL && *cache == '\0')
+                cache = NULL;
+
+        if (cache != NULL && read_modules_nodes(cache, kmod_get_dirname(ctx)))
+                return;
+
+        scan_modules_nodes(ctx);
+
+        if (cache != NULL)
+                write_modules_nodes(cache, kmod_get_dirname(ctx));
+}
+
+/* The suppliers are only looked up for the modules that need them. */
 static Hashmap *find_suppliers_paths_for_module(const char *module)
 {
-        return hashmap_get(modules_suppliers, module);
+        Hashmap *suppliers = hashmap_get(modules_suppliers, module);
+        if (suppliers != NULL)
+                return suppliers;
+
+        Hashmap *nodes = hashmap_get(modules_nodes, module);
+        if (nodes == NULL)
+                return NULL;
+
+        suppliers = hashmap_new(string_hash_func, string_compare_func);
+        hashmap_put(modules_suppliers, strdup(module), suppliers);
+
+        Iterator i;
+        const char *node;
+        HASHMAP_FOREACH(node, nodes, i) {
+                find_suppliers_for_sys_node(suppliers, node, strlen(node));
+        }
+
+        return suppliers;
 }
 
 static int install_dependent_module(struct kmod_ctx *ctx, struct kmod_module *mod, Hashmap *suppliers_paths, int *err)
@@ -2676,8 +2781,9 @@ static int install_modules(int argc, char **argv)
         if (p != NULL)
                 kerneldirlen = p - abskpath;
 
+        modules_nodes = hashmap_new(string_hash_func, string_compare_func);
         modules_suppliers = hashmap_new(string_hash_func, string_compare_func);
-        find_suppliers(ctx);
+        find_modules_nodes(ctx);
 
         if (arg_hostonly) {
                 char *modalias_file;
@@ -3173,6 +3279,13 @@ finish2:
                 hashmap_free(h);
         }
 
+        while ((h = hashmap_steal_first(modules_nodes))) {
+                while ((i = hashmap_steal_first(h))) {
+                        item_free(i);
+                }
+                hashmap_free(h);
+        }
+
         while ((i = hashmap_steal_first(processed_suppliers)))
                 item_free(i);
 
@@ -3203,6 +3316,7 @@ finish2:
         hashmap_free(items_failed);
         hashmap_free(modules_loaded);
         hashmap_free(modules_suppliers);
+        hashmap_free(modules_nodes);
         hashmap_free(processed_suppliers);
         hashmap_free(processed_deps);
         hashmap_free(modalias_to_kmod);
