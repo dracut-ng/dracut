@@ -330,7 +330,7 @@ Print the name of the included modules to standard output during build
 
 *i18n_vars=*"__<variable mapping>__"::
 Distribution specific variable mapping.
-See dracut/modules.d/10i18n/README for a detailed description.
+See dracut/modules.d/20i18n/README for a detailed description.
 
 *i18n_default_font=*"__<fontname>__"::
 The font <fontname> to install, if not specified otherwise.
