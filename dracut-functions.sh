@@ -1456,6 +1456,15 @@ _quoted_list() {
     printf -- "%s" "${_out%, }"
 }
 
+# log a message at info level, but only the first time it is used
+# check() of a module can run several times, see check_module and check_mount
+declare -gA _dinfo_once_logged
+_dinfo_once() {
+    [[ ${_dinfo_once_logged["$1"]-} ]] && return 0
+    _dinfo_once_logged["$1"]=1
+    dinfo "$1"
+}
+
 # helper function for check() in module-setup.sh
 # to check for required binaries to be installed into initrd
 # issues a standardized warning message
@@ -1472,7 +1481,7 @@ require_binaries() {
 
     ((${#_missing[@]} == 0)) && return 0
     ((${#_missing[@]} > 1)) && _noun="commands"
-    dinfo "Module '${_module_name#[0-9][0-9]}' cannot be used, because $_noun $(_quoted_list "${_missing[@]}") could not be found${dracutsysrootdir:+ in sysroot}!"
+    _dinfo_once "Module '${_module_name#[0-9][0-9]}' cannot be used, because $_noun $(_quoted_list "${_missing[@]}") could not be found${dracutsysrootdir:+ in sysroot}!"
     return "${#_missing[@]}"
 }
 
@@ -1488,7 +1497,7 @@ require_any_binary() {
     done
 
     if ((_ret != 0)); then
-        dinfo "Module '${_module_name#[0-9][0-9]}' cannot be used, could not find any command of '$*'${dracutsysrootdir:+ in sysroot}!"
+        _dinfo_once "Module '${_module_name#[0-9][0-9]}' cannot be used, could not find any command of '$*'${dracutsysrootdir:+ in sysroot}!"
         return 1
     fi
 
@@ -1511,7 +1520,7 @@ require_binaries_host() {
 
     ((${#_missing[@]} == 0)) && return 0
     ((${#_missing[@]} > 1)) && _noun="commands"
-    dinfo "Module '${_module_name#[0-9][0-9]}' cannot be used, because host $_noun $(_quoted_list "${_missing[@]}") could not be found!"
+    _dinfo_once "Module '${_module_name#[0-9][0-9]}' cannot be used, because host $_noun $(_quoted_list "${_missing[@]}") could not be found!"
     return "${#_missing[@]}"
 }
 
@@ -1538,7 +1547,7 @@ require_kernel_modules() {
         _noun="kernel modules"
         _verb="are"
     fi
-    dinfo "Module '${_module_name#[0-9][0-9]}' will not be installed, because $_noun $(_quoted_list "${_missing[@]}") $_verb not available!"
+    _dinfo_once "Module '${_module_name#[0-9][0-9]}' will not be installed, because $_noun $(_quoted_list "${_missing[@]}") $_verb not available!"
     return "${#_missing[@]}"
 }
 
