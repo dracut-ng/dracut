@@ -17,12 +17,12 @@ if [ -n "$zipl_arg" ]; then
             zipl_arg="$(label_uuid_to_dev "${zipl_arg}")"
             ;;
         PARTLABEL=*)
-            zipl_env="ENV{ID_FS_PARTLABEL}"
+            zipl_env="ENV{ID_PART_ENTRY_NAME}"
             zipl_val=${zipl_arg#PARTLABEL=}
             zipl_arg="$(label_uuid_to_dev "${zipl_arg}")"
             ;;
         PARTUUID=*)
-            zipl_env="ENV{ID_FS_PARTUUID}"
+            zipl_env="ENV{ID_PART_ENTRY_UUID}"
             zipl_val=${zipl_arg#PARTUUID=}
             zipl_arg="$(label_uuid_to_dev "${zipl_arg}")"
             ;;
