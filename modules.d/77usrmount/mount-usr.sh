@@ -20,19 +20,6 @@ filtersubvol() {
     done
 }
 
-fsck_usr() {
-    local _dev="$1"
-    local _fs="$2"
-    local _fsopts="$3"
-    local _fsckoptions
-
-    if getargbool 0 forcefsck; then
-        _fsckoptions="-f $_fsckoptions"
-    fi
-
-    fsck_single "$_dev" "$_fs" "$_fsopts" "$_fsckoptions"
-}
-
 mount_usr() {
     local _dev _mp _fs _opts _ _usr_found _ _freq _passno
     # check, if we have to mount the /usr filesystem
@@ -71,7 +58,7 @@ mount_usr() {
         _fsck_ret=0
         if ! getargbool 0 rd.skipfsck; then
             if [ "0" != "${_passno:-0}" ]; then
-                fsck_usr "$_dev" "$_fs" "$_opts"
+                fsck_single "$_dev" "$_fs" "$_opts"
                 _fsck_ret=$?
                 [ $_fsck_ret -ne 255 ] && echo $_fsck_ret > /run/initramfs/usr-fsck
                 [ $_fsck_ret -eq 0 ] && : > /run/initramfs/fsck-usr

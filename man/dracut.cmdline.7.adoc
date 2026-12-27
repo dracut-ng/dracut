@@ -110,6 +110,19 @@ resume=UUID=3f5ad593-4546-4a94-a374-bcfb68aa11f7
     the init system performs fsck before remount, you might want to use this
     option to avoid duplication.
 
+**fsck.mode=**__[auto|force|skip]__::
+    control the file system checks in the initramfs. _auto_ is the default and
+    lets fsck decide if a full check is needed, _force_ always runs a full
+    check, and _skip_ skips all checks. **forcefsck** is the same as
+    _fsck.mode=force_ and **fastboot** is the same as _fsck.mode=skip_. If
+    several of these options are given, the last one is used. See also
+    man:systemd-fsck@.service[8,external].
+
+**fsck.repair=**__[preen|yes|no]__::
+    control how fsck handles errors. _preen_ repairs problems that can be fixed
+    safely, _yes_ answers all questions with yes, and _no_ answers all questions
+    with no.
+
 iso-scan/filename
 ~~~~~~~~~~~~~~~~~
 

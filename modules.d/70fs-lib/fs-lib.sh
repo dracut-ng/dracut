@@ -128,20 +128,48 @@ fsck_drv_std() {
     return $_ret
 }
 
+# evaluates the same kernel command line options as systemd-fsck, the last one wins
+# note: this function sets _mode and _repair of the caller
+fsck_parse_cmdline() {
+    local _o
+
+    for _o in $(getcmdline); do
+        case "${_o#rd.}" in
+            fsck.mode=auto | fsck.mode=force | fsck.mode=skip) _mode="${_o#*=}" ;;
+            fsck.mode=*) warn "Invalid fsck.mode= parameter, ignoring: ${_o#*=}" ;;
+            fastboot) _mode="skip" ;;
+            forcefsck) _mode="force" ;;
+            fsck.repair=preen) _repair="-a" ;;
+            fsck.repair=yes | fsck.repair=y | fsck.repair=true | fsck.repair=t | fsck.repair=on | fsck.repair=1) _repair="-y" ;;
+            fsck.repair=no | fsck.repair=n | fsck.repair=false | fsck.repair=f | fsck.repair=off | fsck.repair=0) _repair="-n" ;;
+            fsck.repair=*) warn "Invalid fsck.repair= parameter, ignoring: ${_o#*=}" ;;
+            *) ;;
+        esac
+    done
+}
+
 # checks single filesystem, relying on specific "driver"; we don't rely on
 # automatic checking based on fstab, so empty one is passed;
 # takes 4 arguments - device, filesystem, filesystem options, additional fsck options;
 # first 2 arguments are mandatory (fs may be auto or "")
 # returns 255 if filesystem wasn't checked at all (e.g. due to lack of
-# necessary tools or insufficient options)
+# necessary tools, insufficient options or fsck.mode=skip)
 fsck_single() {
     local FSTAB_FILE=/etc/fstab.empty
     local _dev="$1"
     local _fs="${2:-auto}"
     local _fop="$4"
     local _drv
+    local _mode=auto
+    local _repair=
 
     [ $# -lt 2 ] && return 255
+
+    fsck_parse_cmdline
+    [ "$_mode" = "skip" ] && return 255
+    [ "$_mode" = "force" ] && _fop="-f${_fop:+ $_fop}"
+    [ -n "$_repair" ] && _fop="$_repair${_fop:+ $_fop}"
+
     _dev=$(readlink -f "$(label_uuid_to_dev "$_dev")")
     [ -e "$_dev" ] || return 255
     _fs=$(det_fs "$_dev" "$_fs")

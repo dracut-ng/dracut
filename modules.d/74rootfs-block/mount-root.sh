@@ -26,15 +26,6 @@ mount_root() {
         fsck_ask_err
     done
 
-    fsckoptions=
-
-    if ! getargbool 0 rd.skipfsck; then
-
-        if getargbool 0 forcefsck; then
-            fsckoptions="-f $fsckoptions"
-        fi
-    fi
-
     rootopts=
     if getargbool 1 rd.fstab \
         && ! getarg rootflags > /dev/null \
@@ -73,7 +64,7 @@ mount_root() {
         && ! strstr "${rflags}" _netdev \
         && ! getargbool 0 rd.skipfsck; then
         umount "$NEWROOT"
-        fsck_single "${root#block:}" "$rootfs" "$rflags" "$fsckoptions"
+        fsck_single "${root#block:}" "$rootfs" "$rflags"
         _ret=$?
         [ $_ret -eq 0 ] && : > /run/initramfs/fsck-root
     fi
