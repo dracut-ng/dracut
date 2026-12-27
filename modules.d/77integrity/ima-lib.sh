@@ -6,7 +6,7 @@ read_untrusted_key_value_file() {
     _file=$1
     shift
     [ -f "${_file}" ] || return 0
-    while IFS="=" read -r _key _value; do
+    while IFS="=" read -r _key _value || [ -n "$_key" ]; do
         # skip comments/blank lines
         case "${_key}" in "" | \#*) continue ;; esac
         _key_supported=0
