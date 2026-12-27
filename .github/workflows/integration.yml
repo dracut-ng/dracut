@@ -97,6 +97,7 @@ jobs:
                     - '30'
                     - '50'
                     - '80'
+                    - '81'
                     - '83'
                 exclude:
                     # https://github.com/void-linux/void-packages/issues/62317
