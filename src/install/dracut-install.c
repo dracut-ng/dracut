@@ -1987,6 +1987,36 @@ static char **find_binary(const char *src)
         return ret;
 }
 
+static bool target_path_exists(const char *path)
+{
+        _cleanup_free_ char *target_path = NULL;
+        struct stat sb;
+
+        if (!destrootdir || isempty(path))
+                return false;
+
+        _asprintf(&target_path, "%s/%s", destrootdir, path[0] == '/' ? path + 1 : path);
+        if (lstat(target_path, &sb) == 0) {
+                log_debug("'%s' already exists in target directory", target_path);
+                return true;
+        }
+        return false;
+}
+
+static bool find_binary_in_target(const char *src)
+{
+        char **q;
+
+        STRV_FOREACH(q, pathdirs) {
+                _cleanup_free_ char *path = NULL;
+
+                _asprintf(&path, "%s/%s", *q, src);
+                if (target_path_exists(path))
+                        return true;
+        }
+        return false;
+}
+
 static int install_one(const char *src, const char *dst)
 {
         int r = EXIT_SUCCESS;
@@ -2005,6 +2035,8 @@ static int install_one(const char *src, const char *dst)
                                 }
                         }
                         strv_free(p);
+                } else if (target_path_exists(dst)) {
+                        ret = 0;
                 } else {
                         ret = -1;
                 }
@@ -2041,6 +2073,8 @@ static int install_all(int argc, char **argv)
                                         }
                                 }
                                 strv_free(p);
+                        } else if (find_binary_in_target(argv[i])) {
+                                ret = 0;
                         } else {
                                 ret = -1;
                         }
