@@ -203,14 +203,19 @@ char *strjoin(const char *x, ...)
 
         va_end(ap);
 
+        if (l == (size_t)-1)
+                return NULL;
+
         r = new(char, l + 1);
         if (!r)
                 return NULL;
 
         if (x) {
-                char *p;
+                size_t pos, n;
 
-                p = stpcpy(r, x);
+                n = strlen(x);
+                memcpy(r, x, n);
+                pos = n;
 
                 va_start(ap, x);
 
@@ -221,10 +226,19 @@ char *strjoin(const char *x, ...)
                         if (!t)
                                 break;
 
-                        p = stpcpy(p, t);
+                        n = strlen(t);
+                        if (n > l - pos) {
+                                va_end(ap);
+                                free(r);
+                                return NULL;
+                        }
+
+                        memcpy(r + pos, t, n);
+                        pos += n;
                 }
 
                 va_end(ap);
+                r[pos] = 0;
         } else
                 r[0] = 0;
 
