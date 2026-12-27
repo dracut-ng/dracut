@@ -6,13 +6,12 @@
 # super-simple "file" that only identifies archives.
 # works with stdin if $1 is not set.
 det_archive() {
-    # NOTE: internal echo -e works in ash and bash, but not dash
     local bz xz gz zs
     local headerblock
     bz="BZh"
-    xz="$(printf '\xfd7zXZ')"
-    gz="$(printf '\x1f\x8b')"
-    zs="$(printf '\x28\xB5\x2F\xFD')"
+    xz="$(printf '\3757zXZ')"
+    gz="$(printf '\037\213')"
+    zs="$(printf '\050\265\057\375')"
     headerblock="$(dd ${1:+if=$1} bs=262 count=1 2> /dev/null | tr -d '\0')"
     case "$headerblock" in
         $xz*) echo "xz" ;;
