@@ -6,7 +6,7 @@ read_masterkey_config() {
     _file=$1
     [ -f "${_file}" ] || return 0
 
-    while IFS="=" read -r _key _value; do
+    while IFS="=" read -r _key _value || [ -n "$_key" ]; do
         case "${_key}" in "" | \#*) continue ;; esac
 
         # Remove one matching quote pair used by existing sysconfig examples.
