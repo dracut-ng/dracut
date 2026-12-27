@@ -4,8 +4,6 @@
 
 # Module dependency requirements.
 
-# due to the dependencies below, this dracut module needs to be ordered later than the bash, dash and busybox dracut modules
-
 depends() {
     # The priority order is by module order: bash busybox dash
     for shell in bash busybox dash; do

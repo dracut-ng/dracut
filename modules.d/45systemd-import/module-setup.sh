@@ -8,8 +8,6 @@ check() {
     return 255
 }
 
-# due to the dependencies below, this dracut module needs to be ordered later
-# than the network dracut modules
 depends() {
     echo systemd network
     return 0
