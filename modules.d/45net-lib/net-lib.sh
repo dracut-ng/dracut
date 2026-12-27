@@ -309,7 +309,7 @@ ibft_to_cmdline() {
                 [ -e "${iface}"/primary-dns ] && read -r dns1 < "${iface}"/primary-dns
                 [ "$dns1" = "0.0.0.0" ] && unset dns1
                 [ -e "${iface}"/secondary-dns ] && read -r dns2 < "${iface}"/secondary-dns
-                [ "$dns2" = "0.0.0.0" ] && unset dns
+                [ "$dns2" = "0.0.0.0" ] && unset dns2
                 [ -e "${iface}"/hostname ] && read -r hostname < "${iface}"/hostname
                 if [ "$family" = "ipv6" ]; then
                     if [ -n "$ip" ]; then
