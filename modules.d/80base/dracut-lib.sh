@@ -789,8 +789,8 @@ killproc() {
     [ -x "$_exe" ] || return 1
     for _i in /proc/[0-9]*; do
         [ "$_i" = "/proc/1" ] && continue
-        if [ -e "$_i"/_exe ] && [ "$_i/_exe" -ef "$_exe" ]; then
-            kill "$_sig" "${_i##*/}"
+        if [ -e "$_i/exe" ] && [ "$_i/exe" -ef "$_exe" ]; then
+            kill ${_sig:+"$_sig"} "${_i##*/}"
         fi
     done
     debug_on
