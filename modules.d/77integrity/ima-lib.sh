@@ -37,11 +37,13 @@ read_untrusted_key_value_file() {
             EVMKEYSDIR) EVMKEYSDIR="${_value}" ;;
             EVM_ACTIVATION_BITS)
                 # This value is used in shell arithmetic below.
-                if isdigit "${_value}"; then
-                    EVM_ACTIVATION_BITS="${_value}"
-                else
-                    EVM_ACTIVATION_BITS=0
-                fi
+                # Only accept decimal and hexadecimal numbers.
+                case "${_value}" in
+                    0[xX] | 0[xX]*[!0-9a-fA-F]*) EVM_ACTIVATION_BITS=0 ;;
+                    0[xX]*) EVM_ACTIVATION_BITS="${_value}" ;;
+                    "" | *[!0-9]*) EVM_ACTIVATION_BITS=0 ;;
+                    *) EVM_ACTIVATION_BITS="${_value}" ;;
+                esac
                 ;;
         esac
     done < "${_file}"
