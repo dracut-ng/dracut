@@ -179,13 +179,19 @@ static int getarg(int argc, char **argv)
         char *search_value;
         char *end_value = NULL;
         bool bool_value = false;
+        char *cmdline_buf = NULL;
         char *cmdline = NULL;
+        int ret = EXIT_FAILURE;
 
         char *p = getenv("CMDLINE");
         if (p == NULL) {
                 usage(GETARG, EXIT_FAILURE, "CMDLINE env not set");
         }
-        cmdline = strdup(p);
+        cmdline_buf = cmdline = strdup(p);
+        if (cmdline == NULL) {
+                fprintf(stderr, "ERROR: out of memory\n");
+                return EXIT_FAILURE;
+        }
 
         if (argc != 2) {
                 usage(GETARG, EXIT_FAILURE, "Number of arguments invalid");
@@ -219,23 +225,18 @@ static int getarg(int argc, char **argv)
         } while (cmdline[0]);
 
         if (search_value) {
-                if (end_value && strcmp(end_value, search_value) == 0) {
-                        return EXIT_SUCCESS;
-                }
-                return EXIT_FAILURE;
-        }
-
-        if (end_value) {
+                if (end_value && strcmp(end_value, search_value) == 0)
+                        ret = EXIT_SUCCESS;
+        } else if (end_value) {
                 // includes "=0"
                 puts(end_value);
-                return EXIT_SUCCESS;
+                ret = EXIT_SUCCESS;
+        } else if (bool_value) {
+                ret = EXIT_SUCCESS;
         }
 
-        if (bool_value) {
-                return EXIT_SUCCESS;
-        }
-
-        return EXIT_FAILURE;
+        free(cmdline_buf);
+        return ret;
 }
 
 static int getargs(int argc, char **argv)
@@ -243,13 +244,18 @@ static int getargs(int argc, char **argv)
         char *search_key;
         char *search_value;
         bool found_value = false;
+        char *cmdline_buf = NULL;
         char *cmdline = NULL;
 
         char *p = getenv("CMDLINE");
         if (p == NULL) {
                 usage(GETARGS, EXIT_FAILURE, "CMDLINE env not set");
         }
-        cmdline = strdup(p);
+        cmdline_buf = cmdline = strdup(p);
+        if (cmdline == NULL) {
+                fprintf(stderr, "ERROR: out of memory\n");
+                return EXIT_FAILURE;
+        }
 
         if (argc != 2) {
                 usage(GETARGS, EXIT_FAILURE, "Number of arguments invalid");
@@ -287,6 +293,8 @@ static int getargs(int argc, char **argv)
                         }
                 }
         } while (cmdline[0]);
+
+        free(cmdline_buf);
         return found_value ? EXIT_SUCCESS : EXIT_FAILURE;
 }
 
