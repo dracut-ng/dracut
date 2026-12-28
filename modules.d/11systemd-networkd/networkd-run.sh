@@ -74,6 +74,8 @@ for ifpath in /sys/class/net/*; do
             fi
         fi
 
+        [ -x /usr/lib/dracut/networkd-resolv.sh ] && /usr/lib/dracut/networkd-resolv.sh
+
         source_hook initqueue/online "$ifname"
         /sbin/netroot "$ifname"
 
