@@ -12,6 +12,16 @@ check() {
         return 1
     fi
 
+    # In hostonly mode, include the module by default only if the host has a
+    # TPM 2.0 device; /sys/class/tpmrm/ entries exist only for TPM 2.0.
+    if [[ $hostonly ]]; then
+        local _tpmrm
+        for _tpmrm in /sys/class/tpmrm/tpmrm*; do
+            [[ -e $_tpmrm ]] && return 0
+        done
+        return 255
+    fi
+
     return 0
 }
 
