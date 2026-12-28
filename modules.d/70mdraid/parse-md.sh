@@ -7,8 +7,11 @@ MD_UUID=$(getargs rd.md.uuid -d rd_MD_UUID=)
 MD_UUID=$(str_replace "$MD_UUID" "-" "")
 MD_UUID=$(str_replace "$MD_UUID" ":" "")
 
-if { [ -z "$MD_UUID" ] && ! getargbool 0 rd.auto; } || ! getargbool 1 rd.md -d -n rd_NO_MD; then
+if ! getargbool 1 rd.md -d -n rd_NO_MD; then
     info "rd.md=0: removing MD RAID activation"
+    udevproperty rd_NO_MD=1
+elif [ -z "$MD_UUID" ] && ! getargbool 0 rd.auto; then
+    info "neither rd.auto nor rd.md.uuid= is set: removing MD RAID activation"
     udevproperty rd_NO_MD=1
 else
     # rewrite the md rules to only process the specified raid array

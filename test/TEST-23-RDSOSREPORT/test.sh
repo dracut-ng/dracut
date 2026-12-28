@@ -89,6 +89,14 @@ test_run() {
     report_has 'test\.cifs=cifs://user:\*+@192\.0\.2\.1'
     report_lacks 'secret-[0-9]'
     client_test_end
+
+    # rd.md=1 is the default and does not enable the assembly on its own.
+    # The report must give the real reason.
+    client_run "RAID not enabled" 2 "rd.md=1"
+    report_lacks '^md[0-9]+ : '
+    report_has 'neither rd\.auto nor rd\.md\.uuid= is set'
+    report_lacks 'rd\.md=0: removing'
+    client_test_end
 }
 
 test_setup() {
