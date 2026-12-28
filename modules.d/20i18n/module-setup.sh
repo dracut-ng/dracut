@@ -112,6 +112,41 @@ install() {
         done
     }
 
+    # Settings that the kernel_cmdline configuration option bakes into the
+    # initramfs override the configuration files at boot, so install the
+    # keymaps and fonts they name.
+    # Returns success if any console setting was found.
+    gather_cmdline_vars() {
+        local _arg _found=''
+        local -a _args
+
+        read -r -a _args <<< "${kernel_cmdline-}"
+        for _arg in "${_args[@]}"; do
+            case "$_arg" in
+                rd.vconsole.keymap=* | vconsole.keymap=*)
+                    KEYMAP=${_arg#*=}
+                    ;;
+                rd.vconsole.keymap.ext=* | rd.vconsole.keymap_toggle=* | vconsole.keymap_toggle=*)
+                    EXT_KEYMAPS+=" ${_arg#*=}"
+                    ;;
+                rd.vconsole.font=* | vconsole.font=*)
+                    FONT=${_arg#*=}
+                    ;;
+                rd.vconsole.font.map=* | rd.vconsole.font_map=* | vconsole.font_map=*)
+                    FONT_MAP=${_arg#*=}
+                    ;;
+                rd.vconsole.font.unimap=* | rd.vconsole.font_unimap=* | vconsole.font_unimap=*)
+                    FONT_UNIMAP=${_arg#*=}
+                    ;;
+                *)
+                    continue
+                    ;;
+            esac
+            _found=1
+        done
+        [[ $_found ]]
+    }
+
     install_base() {
         inst_multiple \
             loadkeys \
@@ -226,6 +261,7 @@ install() {
         [ -f "${dracutsysrootdir-}"$I18N_CONF ] && . "${dracutsysrootdir-}"$I18N_CONF
         # shellcheck disable=SC1090
         [ -f "${dracutsysrootdir-}"$VCONFIG_CONF ] && . "${dracutsysrootdir-}"$VCONFIG_CONF
+        gather_cmdline_vars
 
         # with systemd, locale.conf is already installed by install_base()
         if ! dracut_module_included "systemd" || [[ ! -f ${dracutsysrootdir-}${I18N_CONF} ]]; then
@@ -344,11 +380,13 @@ install() {
 
         [[ "$kbddir" ]] || return 1
 
-        [[ -f ${dracutsysrootdir-}$I18N_CONF ]] \
-            || [[ ! $hostonly || ${i18n_vars-} ]] || {
-            derror 'i18n_vars not set!  Please set up i18n_vars in ' \
-                'configuration file.'
-        }
+        # Without any console configuration, install_local_i18n falls back
+        # to installing all keymaps and fonts.
+        [[ ! $hostonly || ${i18n_vars-} ]] \
+            || [[ -f ${dracutsysrootdir-}$I18N_CONF ]] \
+            || [[ -f ${dracutsysrootdir-}$VCONFIG_CONF ]] \
+            || (gather_cmdline_vars) \
+            || dwarn "No $VCONFIG_CONF, $I18N_CONF or i18n_vars found, installing all keymaps and fonts."
         return 0
     }
 
