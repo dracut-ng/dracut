@@ -30,6 +30,7 @@ install() {
         /etc/ld.so.cache \
         /etc/ld.so.conf \
         "/etc/ld.so.conf.d/*.conf" \
+        "$systemdutildir"/systemd-ldconfig \
         "$systemdsystemunitdir"/ldconfig.service \
         "$systemdsystemunitdir/ldconfig.service.d/*.conf" \
         "$systemdsystemunitdir"/sysinit.target.wants/ldconfig.service \
