@@ -22,10 +22,14 @@ ARG TARGETARCH
 ARG OPTION
 
 # Use dracut-tests package to install dependencies for test suite
+# clang and compiler-rt provide AddressSanitizer (gcc does not ship libasan on
+# all architectures for musl)
 RUN apk add --no-cache \
     alpine-base \
     build-base \
     cargo \
+    clang \
+    compiler-rt \
     curl \
     dnsmasq \
     dosfstools \
