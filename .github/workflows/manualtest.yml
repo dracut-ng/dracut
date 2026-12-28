@@ -14,7 +14,6 @@ on:  # yamllint disable-line rule:truthy
                 options:
                     - 'all'
                     - 'alpine:edge'
-                    - 'azurelinux:latest'
                     - 'centos:latest'
                     - 'fedora:latest'
                     - 'fedora:rawhide'
