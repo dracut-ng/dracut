@@ -6,7 +6,7 @@ echo 'Generating "/run/initramfs/rdsosreport.txt"'
 
 exec > /run/initramfs/rdsosreport.txt 2>&1
 
-PWFILTER='s/\(ftp:\/\/.*\):.*@/\1:*******@/g;s/\(cifs:\/\/.*\):.*@/\1:*******@/g;s/cifspass=[^ ]*/cifspass=*******/g;s/iscsi:.*@/iscsi:******@/g;s/rd.iscsi.password=[^ ]*/rd.iscsi.password=******/g;s/rd.iscsi.in.password=[^ ]*/rd.iscsi.in.password=******/g'
+PWFILTER='s/cifspass=[^ ]*/cifspass=*******/g;s/rd.iscsi.password=[^ ]*/rd.iscsi.password=******/g;s/rd.iscsi.in.password=[^ ]*/rd.iscsi.in.password=******/g;s/iscsi:.*@/iscsi:******@/g;s/\(ftp:\/\/[^:]*\):.*@/\1:*******@/g;s/\(cifs:\/\/[^:]*\):.*@/\1:*******@/g'
 set -x
 cat /lib/dracut/dracut-*
 

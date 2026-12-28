@@ -81,10 +81,12 @@ test_run() {
         "cifspass=secret-1" \
         "rd.iscsi.password=secret-2" \
         "rd.iscsi.in.password=secret-3" \
+        "test.cifs=cifs://user:secret-10@192.0.2.1/share" \
+        "test.ftp=ftp://user:secret-11@192.0.2.1/file" \
         "test.iscsi=iscsi:user:secret-4:inuser:secret-5@192.0.2.1::::iqn.2009-06.dracut:target"
     report_lacks '^md[0-9]+ : '
     report_has '^/dev/sd.*TYPE="linux_raid_member"' 2
-    report_has 'test\.iscsi=iscsi:\*+@192\.0\.2\.1'
+    report_has 'test\.cifs=cifs://user:\*+@192\.0\.2\.1'
     report_lacks 'secret-[0-9]'
     client_test_end
 }
