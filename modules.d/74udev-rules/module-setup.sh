@@ -42,6 +42,7 @@ install() {
         60-persistent-v4l.rules \
         60-sensor.rules \
         60-serial.rules \
+        61-block-hwdb.rules \
         64-btrfs.rules \
         70-joystick.rules \
         70-memory.rules \
