@@ -1541,8 +1541,14 @@ dracut_module_included() {
 
 dracut_module_path() {
     local _dir
+    local _mod
 
-    for _dir in "${dracutbasedir}"/modules.d/??"${1}"; do
+    for _dir in "${dracutbasedir}"/modules.d/??"${1}" \
+        "${dracutbasedir}/modules.d/${1}"; do
+        [[ -d $_dir ]] || continue
+        _mod=${_dir##*/}
+        _mod=${_mod#[0-9][0-9]}
+        [[ $_mod == "$1" ]] || continue
         echo "$_dir"
         return 0
     done
@@ -1792,7 +1798,6 @@ check_mount() {
     local _mod=$1
     local _moddir=$3
     local _ret
-    local _moddep
 
     [[ -z $_moddir ]] && _moddir=$(dracut_module_path "$1")
     [ "${#host_fs_types[@]}" -le 0 ] && return 1
@@ -1827,24 +1832,6 @@ check_mount() {
         fi
     fi
 
-    for _moddep in $(module_depends "$_mod" "$_moddir"); do
-        # handle deps as if they were manually added
-        [[ " $dracutmodules " == *\ $_mod\ * ]] \
-            && [[ " $dracutmodules " != *\ $_moddep\ * ]] \
-            && dracutmodules+=" $_moddep "
-        [[ " $add_dracutmodules " == *\ $_mod\ * ]] \
-            && [[ " $add_dracutmodules " != *\ $_moddep\ * ]] \
-            && add_dracutmodules+=" $_moddep "
-        [[ " $force_add_dracutmodules " == *\ $_mod\ * ]] \
-            && [[ " $force_add_dracutmodules " != *\ $_moddep\ * ]] \
-            && force_add_dracutmodules+=" $_moddep "
-        # if a module we depend on fail, fail also
-        if ! check_module "$_moddep"; then
-            derror "Module '$_mod' depends on module '$_moddep', which can't be installed"
-            return 1
-        fi
-    done
-
     [[ " $mods_to_load " == *\ $_mod\ * ]] \
         || mods_to_load+=" $_mod "
 
@@ -1860,7 +1847,6 @@ check_module() {
     local _mod=$1
     local _moddir=$3
     local _ret
-    local _moddep
 
     [[ -z $_moddir ]] && _moddir=$(dracut_module_path "$1")
     # If we are already scheduled to be loaded, no need to check again.
@@ -1905,7 +1891,19 @@ check_module() {
         fi
     fi
 
-    for _moddep in $(module_depends "$_mod" "$_moddir"); do
+    [[ " $mods_to_load " == *\ $_mod\ * ]] \
+        || mods_to_load+=" $_mod "
+
+    return 0
+}
+
+# process_module_dependencies <dracut module>
+# Include a module's cached dependencies without using them as ordering constraints.
+process_module_dependencies() {
+    local _mod=$1
+    local _moddep
+
+    for _moddep in ${module_dependencies[$_mod]-}; do
         # handle deps as if they were manually added
         [[ " $dracutmodules " == *\ $_mod\ * ]] \
             && [[ " $dracutmodules " != *\ $_moddep\ * ]] \
@@ -1913,42 +1911,39 @@ check_module() {
         [[ " $add_dracutmodules " == *\ $_mod\ * ]] \
             && [[ " $add_dracutmodules " != *\ $_moddep\ * ]] \
             && add_dracutmodules+=" $_moddep "
-        [[ " $prefer_dracutmodules " == *\ $_mod\ * ]] \
-            && [[ " $prefer_dracutmodules " != *\ $_moddep\ * ]] \
-            && prefer_dracutmodules+=" $_moddep "
         [[ " $force_add_dracutmodules " == *\ $_mod\ * ]] \
             && [[ " $force_add_dracutmodules " != *\ $_moddep\ * ]] \
             && force_add_dracutmodules+=" $_moddep "
+        [[ " $prefer_dracutmodules " == *\ $_mod\ * ]] \
+            && [[ " $prefer_dracutmodules " != *\ $_moddep\ * ]] \
+            && prefer_dracutmodules+=" $_moddep "
         # if a module we depend on fail, fail also
         if ! check_module "$_moddep"; then
             derror "Module '$_mod' depends on module '$_moddep', which can't be installed"
             return 1
         fi
     done
-
-    [[ " $mods_to_load " == *\ $_mod\ * ]] \
-        || mods_to_load+=" $_mod "
-
-    return 0
 }
 
 # for_each_module_dir <func>
 # execute "<func> <dracut module> 1 <module path>"
 for_each_module_dir() {
-    local _modcheck
     local _mod
     local _moddir
     local _func
-    local _reason
     _func=$1
-    for _moddir in "$dracutbasedir/modules.d"/[0-9][0-9]*; do
+    for _moddir in "$dracutbasedir/modules.d"/*; do
         [[ -e $_moddir/module-setup.sh ]] || continue
         _mod=${_moddir##*/}
         _mod=${_mod#[0-9][0-9]}
         $_func "$_mod" 1 "$_moddir"
     done
+}
 
-    # Report any missing dracut modules, the user has specified
+# Report any missing dracut modules, the user has specified.
+check_missing_modules() {
+    local _mod _modcheck _reason
+
     _modcheck="$add_dracutmodules $force_add_dracutmodules"
     [[ $dracutmodules != all ]] && _modcheck="$_modcheck $dracutmodules"
     for _mod in $_modcheck; do
@@ -1959,13 +1954,63 @@ for_each_module_dir() {
             && [[ " $omit_dracutmodules " == *\ $_mod\ * ]] \
             && continue
 
-        [[ -d $(echo "$dracutbasedir/modules.d"/[0-9][0-9]"$_mod") ]] \
+        dracut_module_path "$_mod" > /dev/null \
             && _reason="installed" \
             || _reason="found"
         derror "Module '$_mod' cannot be $_reason."
         [[ " $force_add_dracutmodules " == *\ $_mod\ * ]] && exit 1
         [[ " $dracutmodules " == *\ $_mod\ * ]] && exit 1
         [[ " $add_dracutmodules " == *\ $_mod\ * ]] && exit 1
+    done
+}
+
+# build_module_order
+# Build a stable topological order with the dracut-module-order helper.
+# Modules that are not ordered relative to each other are sorted by name.
+build_module_order() {
+    local _mod _moddir _output
+    module_order=()
+    module_order_dirs=()
+    if ! _output=$("${DRACUT_MODULE_ORDER:-$dracutbasedir/dracut-module-order}" "$dracutbasedir/modules.d"); then
+        return 1
+    fi
+    while IFS=$'\t' read -r _mod _moddir; do
+        [[ $_mod ]] || continue
+        module_order+=("$_mod")
+        module_order_dirs+=("$_moddir")
+    done <<< "$_output"
+}
+
+# resolve_module_dependencies
+# Evaluate dependencies once in a complete graph order and reuse the results
+# when newly discovered modules are included.
+resolve_module_dependencies() {
+    local _mod _moddir _before _mod_idx
+    local -A _depends_done=()
+
+    build_module_order || return 1
+    while :; do
+        _before=$mods_to_load
+        for ((_mod_idx = 0; _mod_idx < ${#module_order[@]}; _mod_idx++)); do
+            _mod=${module_order[_mod_idx]}
+            _moddir=${module_order_dirs[_mod_idx]}
+            [[ " $mods_to_load " == *\ $_mod\ * ]] || continue
+            if [[ ! ${module_dependencies[$_mod]+_} ]]; then
+                module_dependencies[$_mod]=$(module_depends "$_mod" "$_moddir")
+            fi
+            [[ ${_depends_done[$_mod]-} ]] && continue
+
+            if process_module_dependencies "$_mod"; then
+                _depends_done[$_mod]=1
+            else
+                mods_to_load=${mods_to_load// $_mod /}
+            fi
+
+            if [[ $mods_to_load != "$_before" ]]; then
+                break
+            fi
+        done
+        [[ $mods_to_load != "$_before" ]] || break
     done
 }
 
@@ -2167,7 +2212,8 @@ dinfo "Executing: $dracut_cmd ${dracut_args[*]}"
 [[ $do_list == yes ]] && {
     for mod in "$dracutbasedir"/modules.d/*; do
         [[ -e $mod/module-setup.sh ]] || continue
-        printf "%s\n" "${mod##*/??}"
+        _d_mod=${mod##*/}
+        printf "%s\n" "${_d_mod#[0-9][0-9]}"
     done
     exit 0
 }
@@ -2632,24 +2678,24 @@ if [[ $printconfig ]]; then
 fi
 
 mods_to_load=""
+declare -A module_dependencies=()
 # check all our modules to see if they should be sourced.
 # This builds a list of modules that we will install next.
 for_each_module_dir check_module
 for_each_module_dir check_mount
+resolve_module_dependencies || exit 1
+check_missing_modules
 
 dracut_module_included "fips" && export DRACUT_FIPS_MODE=1
 
 do_print_cmdline() {
-    local -A _mods_to_print
-    for i in $modules_loaded $mods_to_load; do
-        _mods_to_print[$i]=1
-    done
+    local _mod_idx
 
     # source our modules.
-    for moddir in "$dracutbasedir/modules.d"/[0-9][0-9]*; do
-        _d_mod=${moddir##*/}
-        _d_mod=${_d_mod#[0-9][0-9]}
-        [[ ${_mods_to_print[$_d_mod]} ]] || continue
+    for ((_mod_idx = 0; _mod_idx < ${#module_order[@]}; _mod_idx++)); do
+        _d_mod=${module_order[_mod_idx]}
+        moddir=${module_order_dirs[_mod_idx]}
+        [[ " $mods_to_load ${modules_loaded-} " == *\ $_d_mod\ * ]] || continue
         module_cmdline "$_d_mod" "$moddir"
     done
     unset moddir
@@ -2749,16 +2795,16 @@ dracut_module_included "squash-lib" && mkdir -p "$squashdir"
 _isize=0 #initramfs size
 modules_loaded=" "
 # Allow all modules to update the config. Do this before installing anything.
-for moddir in "$dracutbasedir/modules.d"/[0-9][0-9]*; do
-    _d_mod=${moddir##*/}
-    _d_mod=${_d_mod#[0-9][0-9]}
+for ((_mod_idx = 0; _mod_idx < ${#module_order[@]}; _mod_idx++)); do
+    _d_mod=${module_order[_mod_idx]}
+    moddir=${module_order_dirs[_mod_idx]}
     [[ $mods_to_load == *\ $_d_mod\ * ]] || continue
     module_config "$_d_mod" "$moddir"
 done
 # source our modules.
-for moddir in "$dracutbasedir/modules.d"/[0-9][0-9]*; do
-    _d_mod=${moddir##*/}
-    _d_mod=${_d_mod#[0-9][0-9]}
+for ((_mod_idx = 0; _mod_idx < ${#module_order[@]}; _mod_idx++)); do
+    _d_mod=${module_order[_mod_idx]}
+    moddir=${module_order_dirs[_mod_idx]}
     [[ $mods_to_load == *\ $_d_mod\ * ]] || continue
     if [[ $show_modules == yes ]]; then
         printf "%s\n" "$_d_mod"

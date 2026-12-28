@@ -69,7 +69,7 @@ manpages = $(man1pages) $(man5pages) $(man7pages) $(man8pages)
 
 .PHONY: install clean distclean archive test all check AUTHORS CONTRIBUTORS doc
 
-all: dracut.pc dracut-extractinitrd dracut-install dracut-util
+all: dracut.pc dracut-extractinitrd dracut-install dracut-util dracut-module-order
 
 %.o : %.c
 	$(CC) -c $(CFLAGS) $(CPPFLAGS) $(KMOD_CFLAGS) $(SYSTEMD_CFLAGS) $(if $(SYSTEMD_LIBS),-DHAVE_SYSTEMD) $< -o $@
@@ -100,6 +100,11 @@ dracut-extractinitrd: $(EXTRACTINITRD_OBJECTS)
 UTIL_OBJECTS = src/util/util.o
 dracut-util: $(UTIL_OBJECTS)
 	$(CC) $(LDFLAGS) -o $@ $^
+
+MODULE_ORDER_OBJECTS = src/module-order/module-order.o
+
+dracut-module-order: $(MODULE_ORDER_OBJECTS)
+	$(CC) $(LDFLAGS) -o $@ $^ $(LDLIBS)
 
 .PHONY: indent-c
 indent-c:
@@ -262,6 +267,9 @@ endif
 	if [ -f dracut-util ]; then \
 		install -m 0755 dracut-util $(DESTDIR)$(pkglibdir)/dracut-util; \
 	fi
+	if [ -f dracut-module-order ]; then \
+		install -m 0755 dracut-module-order $(DESTDIR)$(pkglibdir)/dracut-module-order; \
+	fi
 ifeq ($(enable_dracut_cpio),yes)
 	install -m 0755 dracut-cpio $(DESTDIR)$(bindir)/dracut-cpio
 endif
@@ -300,6 +308,7 @@ clean:
 	$(RM) dracut-extractinitrd $(EXTRACTINITRD_OBJECTS)
 	$(RM) dracut-install $(DRACUT_INSTALL_OBJECTS)
 	$(RM) dracut-util $(UTIL_OBJECTS)
+	$(RM) dracut-module-order $(MODULE_ORDER_OBJECTS)
 	$(RM) $(manpages)
 	$(RM) dracut.pc
 	$(RM) dracut-cpio

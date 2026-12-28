@@ -260,7 +260,64 @@ explicitly specified in the config file or on the argument list.
 === module-setup.sh: depends()
 
 The function depends() should echo all other dracut module names the module
-depends on.
+depends on. Dependencies control inclusion only and do not imply ordering.
+Dracut evaluates depends() only for selected modules, in the module graph order.
+Each result is cached and reused when new modules are included. If a module
+requires its depends() function to run after another module, it must also
+declare an explicit After= constraint.
+
+=== module.conf
+
+The optional module.conf file contains declarative module configuration using
+the INI-style syntax documented in _systemd.syntax(7)_. It is read as data and
+is never executed as shell code. Module ordering is declared in the [Order]
+section. Other sections are ignored by the ordering parser and can be used for
+other module metadata.
+
+Before= lists whitespace-separated dracut module names that this module must
+be processed before, and After= lists modules that this module must be
+processed after. Directives can be repeated, in which case their lists are
+combined. Assigning an empty value resets the corresponding list. Whitespace
+around the equals sign is ignored. Empty lines, lines starting with # or ;,
+and backslash line continuations are handled as described in
+_systemd.syntax(7)_.
+
+The virtual names first and last are reserved synchronization points. The
+first point precedes all normal modules and the last point follows them;
+neither virtual node is executed or installed as a module. Every module is
+implicitly ordered after first and before last, including modules with
+module.conf, unless explicit ordering dependencies place it outside those
+boundaries. Use Before=first to run before all normal modules or After=last to
+run after all normal modules. Modules that are otherwise incomparable are
+processed in ascending module name order. If multiple modules declare
+Before=first or After=last, declare their relative order with Before= or After=
+if needed.
+
+A module with module.conf ignores its numeric prefix for ordering; only the
+explicit Before= and After= dependencies and the default first/last boundaries
+apply, even if the file is empty or has no [Order] section. A module without
+module.conf maps prefixes 00-09 to Before=first and 90-99 to After=last; all
+other prefixes and unnumbered modules use the default boundaries. Numeric
+prefixes do not affect the default name order. first and last are reserved and
+cannot be used as module names.
+
+Example:
+
+----
+[Module]
+Description=Example dracut module
+
+[Order]
+Before=network
+After=systemd-udevd systemd-journald
+----
+
+The ordering directives control the order of the cmdline(), config(),
+install(), and installkernel() calls. The dracut-module-order helper builds one
+graph over all available modules; ordering declarations do not include other
+modules, but declarations from unselected modules still affect the graph. Only
+selected modules are executed. Unknown directives in [Order] are ignored with a
+warning. Dependency cycles are fatal.
 
 === module-setup.sh: cmdline()
 
