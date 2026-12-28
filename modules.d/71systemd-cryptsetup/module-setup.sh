@@ -59,7 +59,11 @@ install() {
         "$systemdutildir"/system-generators/systemd-cryptsetup-generator \
         "$systemdutildir"/systemd-cryptsetup \
         "$systemdsystemunitdir"/sysinit.target.wants/cryptsetup.target \
-        "$systemdsystemunitdir"/initrd-root-device.target.wants/remote-cryptsetup.target
+        "$systemdsystemunitdir"/initrd-root-device.target.wants/remote-cryptsetup.target \
+        "$systemdsystemunitdir"/modprobe@.service
+
+    inst_simple "$moddir"/99-dracut-dm-crypt.conf \
+        "$systemdsystemunitdir"/systemd-cryptsetup@.service.d/99-dracut-dm-crypt.conf
 
     # Install required libraries.
     if [[ ! $USE_SYSTEMD_DLOPEN_DEPS ]]; then
