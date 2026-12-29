@@ -59,7 +59,6 @@ install() {
             "$systemdsystemconfdir"/remote-integritysetup.target \
             "$systemdsystemconfdir/remote-integritysetup.target.wants/*.target" \
             "$systemdsystemconfdir"/sysinit.target.wants/integritysetup.target \
-            "$systemdsystemconfdir/sysinit.target.wants/integritysetup.target.wants/*.target" \
             "$systemdsystemconfdir"/initrd-root-device.target.wants/remote-integritysetup.target
     fi
 
