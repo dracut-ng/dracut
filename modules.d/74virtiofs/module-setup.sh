@@ -18,7 +18,7 @@ check() {
 
 # called by dracut
 depends() {
-    echo base
+    echo base initqueue
 }
 
 # called by dracut
