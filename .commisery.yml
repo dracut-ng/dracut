@@ -1,0 +1,4 @@
+---
+# C019 treats test names such as TEST-81 in a subject as a ticket reference
+disable:
+    - C019
