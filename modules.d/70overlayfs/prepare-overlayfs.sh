@@ -3,7 +3,15 @@
 command -v getarg > /dev/null || . /lib/dracut-lib.sh
 command -v get_rd_overlay > /dev/null || . /lib/overlayfs-lib.sh
 
-getargbool 0 rd.overlay -d rd.live.overlay.overlayfs || return 0
+if ! getargbool 0 rd.overlay -d rd.live.overlay.overlayfs; then
+    # rd.overlay.snapshot: use a tmpfs overlay only if the root filesystem is a
+    # read-only snapshot. An explicit rd.overlay setting takes precedence.
+    getargbool 0 rd.overlay.snapshot || return 0
+    getarg rd.overlay > /dev/null && return 0
+    root_is_ro_snapshot || return 0
+    info "Root filesystem is a read-only snapshot, using a tmpfs overlay."
+    echo "rd.overlay" > /etc/cmdline.d/20-overlay-snapshot.conf
+fi
 
 getargbool 0 rd.overlay.reset -d rd.live.overlay.reset && reset_overlay="yes"
 overlay=$(get_rd_overlay)

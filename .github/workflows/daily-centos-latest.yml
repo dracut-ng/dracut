@@ -21,7 +21,7 @@ jobs:
             container: centos:latest
             architectures: amd  # https://github.com/dracut-ng/dracut/issues/2612
             skip: |
-                11  # btrfs kernel module is not available on CentOS Stream 10
+                11 23  # btrfs kernel module is not available on CentOS Stream 10
                 12  # no UEFI firmware for QEMU in the container
                 41  # intentionally skipped
                 45 46  # requires systemd >= v258
