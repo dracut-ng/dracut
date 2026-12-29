@@ -61,7 +61,6 @@ install() {
             "$systemdsystemconfdir"/remote-veritysetup.target \
             "$systemdsystemconfdir/remote-veritysetup.target.wants/*.target" \
             "$systemdsystemconfdir"/sysinit.target.wants/veritysetup.target \
-            "$systemdsystemconfdir/sysinit.target.wants/veritysetup.target.wants/*.target" \
             "$systemdsystemconfdir"/initrd-root-device.target.wants/remote-veritysetup.target
     fi
 
