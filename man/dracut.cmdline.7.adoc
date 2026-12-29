@@ -67,6 +67,8 @@ rootfstype=ext4
 **ro**::
     force mounting _/_ and _/usr_ (if it is a separate device) read-only.  If
     none of ro and rw is present, both are mounted according to _/etc/fstab_.
+    _ro_ does not skip the file system check, which can write to the device.
+    Use _rd.skipfsck_ for that. Read-only block devices are not checked.
 
 **rw**::
     force mounting _/_ and _/usr_ (if it is a separate device) read-write.

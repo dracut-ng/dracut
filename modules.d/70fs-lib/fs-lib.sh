@@ -128,12 +128,26 @@ fsck_drv_std() {
     return $_ret
 }
 
+# fs_dev_readonly <device>
+#
+# Returns 0 if the block device, or for a partition its disk, is read-only.
+fs_dev_readonly() {
+    local _sys="/sys/class/block/${1##*/}" _ro=
+    read -r _ro 2> /dev/null < "$_sys/ro"
+    [ "$_ro" = 1 ] && return 0
+    # a partition is also read-only if its disk is
+    [ -e "$_sys/partition" ] || return 1
+    _ro=
+    read -r _ro 2> /dev/null < "$_sys/../ro"
+    [ "$_ro" = 1 ]
+}
+
 # checks single filesystem, relying on specific "driver"; we don't rely on
 # automatic checking based on fstab, so empty one is passed;
 # takes 4 arguments - device, filesystem, filesystem options, additional fsck options;
 # first 2 arguments are mandatory (fs may be auto or "")
 # returns 255 if filesystem wasn't checked at all (e.g. due to lack of
-# necessary tools or insufficient options)
+# necessary tools or insufficient options, or a read-only device)
 fsck_single() {
     local FSTAB_FILE=/etc/fstab.empty
     local _dev="$1"
@@ -144,6 +158,12 @@ fsck_single() {
     [ $# -lt 2 ] && return 255
     _dev=$(readlink -f "$(label_uuid_to_dev "$_dev")")
     [ -e "$_dev" ] || return 255
+    # fsck needs write access to the device: it fails on a read-only device,
+    # and systemd-fsck ignores that failure. Skip the check for those devices.
+    if fs_dev_readonly "$_dev"; then
+        info "$_dev is read-only, skipping the file system check"
+        return 255
+    fi
     _fs=$(det_fs "$_dev" "$_fs")
     fsck_able "$_fs" || return 255
 
