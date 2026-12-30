@@ -1320,11 +1320,13 @@ if ! [[ $outfile ]]; then
             outfile="${dracutsysrootdir-}/boot/$initrdname"
         elif [[ -z ${dracutsysrootdir-} ]] \
             && [[ $MACHINE_ID ]] \
-            && mountpoint -q /efi; then
+            && mountpoint -q /efi \
+            && [[ -d /efi/loader/entries || -d /efi/${MACHINE_ID}/${kernel} ]]; then
             outfile="/efi/${MACHINE_ID}/${kernel}/initrd"
         elif [[ -z ${dracutsysrootdir-} ]] \
             && [[ $MACHINE_ID ]] \
-            && mountpoint -q /boot/efi; then
+            && mountpoint -q /boot/efi \
+            && [[ -d /boot/efi/loader/entries || -d /boot/efi/${MACHINE_ID}/${kernel} ]]; then
             outfile="/boot/efi/${MACHINE_ID}/${kernel}/initrd"
         else
             outfile="${dracutsysrootdir-}/boot/$initrdname"
