@@ -15,7 +15,7 @@ check() {
 depends() {
     # storage-target-mode.target pulls in systemd-networkd and
     # systemd-network-generator to configure the network.
-    echo systemd systemd-networkd systemd-udevd systemd-journald
+    echo systemd systemd-modules-load systemd-networkd systemd-udevd systemd-journald
     return 0
 }
 
@@ -31,8 +31,7 @@ install() {
         "$systemdsystemunitdir"/storage-target-mode.target \
         "$systemdsystemunitdir/storage-target-mode.target.d/*.conf" \
         "$systemdsystemunitdir"/systemd-storagetm.service \
-        "$systemdsystemunitdir/systemd-storagetm.service.d/*.conf" \
-        "$systemdsystemunitdir"/modprobe@.service
+        "$systemdsystemunitdir/systemd-storagetm.service.d/*.conf"
 
     # Measure entering storage target mode, if TPM PCR measurement is used.
     if dracut_module_included "systemd-pcrextend"; then
