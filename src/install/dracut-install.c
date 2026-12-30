@@ -429,7 +429,9 @@ static int cp(const char *src, const char *dst)
                         futimes(dest_desc, tv);
                         return ret;
                 }
-                /* clone did not work, remove the file */
+                /* clone did not work */
+                log_debug("ioctl BTRFS_IOC_CLONE failed: %m. Falling back to normal copy.");
+                /* remove the file */
                 unlink(dst);
                 /* do not try clone again */
                 use_clone = false;
