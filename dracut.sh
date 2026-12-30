@@ -1251,6 +1251,7 @@ readonly DRACUT_TMPDIR
 . "$dracutbasedir"/dracut-functions.sh
 
 if ! [[ $outfile ]]; then
+    ENTRY_TOKEN=""
     if [[ $machine_id != "no" ]]; then
         if [[ -d "${dracutsysrootdir-}"/efi/Default ]] \
             || [[ -d "${dracutsysrootdir-}"/boot/Default ]] \
@@ -1261,6 +1262,25 @@ if ! [[ $outfile ]]; then
             [[ $MACHINE_ID == "uninitialized" ]] && MACHINE_ID="Default"
         else
             MACHINE_ID="Default"
+        fi
+
+        # The environment variable describes the running host, not the sysroot.
+        if [[ -z ${dracutsysrootdir-} ]]; then
+            ENTRY_TOKEN="${KERNEL_INSTALL_ENTRY_TOKEN-}"
+        fi
+        if [[ -z $ENTRY_TOKEN && -f "${dracutsysrootdir-}"/etc/kernel/entry-token ]]; then
+            read -r ENTRY_TOKEN < "${dracutsysrootdir-}"/etc/kernel/entry-token
+        fi
+        # Like kernel-install, ignore an empty entry token.
+        [[ $ENTRY_TOKEN ]] || ENTRY_TOKEN="$MACHINE_ID"
+
+        # Kernels installed before the entry token was set are still in the
+        # machine-id directory.
+        if [[ ! -d "${dracutsysrootdir-}"/efi/${ENTRY_TOKEN}/${kernel} ]] \
+            && [[ ! -d "${dracutsysrootdir-}"/boot/${ENTRY_TOKEN}/${kernel} ]] \
+            && [[ ! -d "${dracutsysrootdir-}"/boot/efi/${ENTRY_TOKEN}/${kernel} ]] \
+            && [[ -d "${dracutsysrootdir-}"/efi/${MACHINE_ID}/${kernel} || -d "${dracutsysrootdir-}"/boot/${MACHINE_ID}/${kernel} || -d "${dracutsysrootdir-}"/boot/efi/${MACHINE_ID}/${kernel} ]]; then
+            ENTRY_TOKEN="$MACHINE_ID"
         fi
     fi
 
@@ -1301,17 +1321,17 @@ if ! [[ $outfile ]]; then
             initrdname="initramfs-${kernel}.img"
         fi
         if [[ -d "${dracutsysrootdir-}"/efi/loader/entries || -L "${dracutsysrootdir-}"/efi/loader/entries ]] \
-            && [[ $MACHINE_ID ]] \
-            && [[ -d "${dracutsysrootdir-}"/efi/${MACHINE_ID} || -L "${dracutsysrootdir-}"/efi/${MACHINE_ID} ]]; then
-            outfile="${dracutsysrootdir-}/efi/${MACHINE_ID}/${kernel}/initrd"
+            && [[ $ENTRY_TOKEN ]] \
+            && [[ -d "${dracutsysrootdir-}"/efi/${ENTRY_TOKEN} || -L "${dracutsysrootdir-}"/efi/${ENTRY_TOKEN} ]]; then
+            outfile="${dracutsysrootdir-}/efi/${ENTRY_TOKEN}/${kernel}/initrd"
         elif [[ -d "${dracutsysrootdir-}"/boot/loader/entries || -L "${dracutsysrootdir-}"/boot/loader/entries ]] \
-            && [[ $MACHINE_ID ]] \
-            && [[ -d "${dracutsysrootdir-}"/boot/${MACHINE_ID} || -L "${dracutsysrootdir-}"/boot/${MACHINE_ID} ]]; then
-            outfile="${dracutsysrootdir-}/boot/${MACHINE_ID}/${kernel}/initrd"
+            && [[ $ENTRY_TOKEN ]] \
+            && [[ -d "${dracutsysrootdir-}"/boot/${ENTRY_TOKEN} || -L "${dracutsysrootdir-}"/boot/${ENTRY_TOKEN} ]]; then
+            outfile="${dracutsysrootdir-}/boot/${ENTRY_TOKEN}/${kernel}/initrd"
         elif [[ -d "${dracutsysrootdir-}"/boot/efi/loader/entries || -L "${dracutsysrootdir-}"/boot/efi/loader/entries ]] \
-            && [[ $MACHINE_ID ]] \
-            && [[ -d "${dracutsysrootdir-}"/boot/efi/${MACHINE_ID} || -L "${dracutsysrootdir-}"/boot/efi/${MACHINE_ID} ]]; then
-            outfile="${dracutsysrootdir-}/boot/efi/${MACHINE_ID}/${kernel}/initrd"
+            && [[ $ENTRY_TOKEN ]] \
+            && [[ -d "${dracutsysrootdir-}"/boot/efi/${ENTRY_TOKEN} || -L "${dracutsysrootdir-}"/boot/efi/${ENTRY_TOKEN} ]]; then
+            outfile="${dracutsysrootdir-}/boot/efi/${ENTRY_TOKEN}/${kernel}/initrd"
         elif [[ -f "${dracutsysrootdir-}"/lib/modules/${kernel}/initrd ]]; then
             outfile="${dracutsysrootdir-}/lib/modules/${kernel}/initrd"
         elif [[ -e ${dracutsysrootdir-}/boot/vmlinuz-${kernel} ||
@@ -1319,13 +1339,13 @@ if ! [[ $outfile ]]; then
             -e ${dracutsysrootdir-}/boot/kernel-${kernel} ]]; then
             outfile="${dracutsysrootdir-}/boot/$initrdname"
         elif [[ -z ${dracutsysrootdir-} ]] \
-            && [[ $MACHINE_ID ]] \
+            && [[ $ENTRY_TOKEN ]] \
             && mountpoint -q /efi; then
-            outfile="/efi/${MACHINE_ID}/${kernel}/initrd"
+            outfile="/efi/${ENTRY_TOKEN}/${kernel}/initrd"
         elif [[ -z ${dracutsysrootdir-} ]] \
-            && [[ $MACHINE_ID ]] \
+            && [[ $ENTRY_TOKEN ]] \
             && mountpoint -q /boot/efi; then
-            outfile="/boot/efi/${MACHINE_ID}/${kernel}/initrd"
+            outfile="/boot/efi/${ENTRY_TOKEN}/${kernel}/initrd"
         else
             outfile="${dracutsysrootdir-}/boot/$initrdname"
         fi

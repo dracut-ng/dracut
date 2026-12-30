@@ -137,7 +137,7 @@ fi
 
 find_initrd_for_kernel_version() {
     local kernel_version="$1"
-    local base_path files initrd machine_id
+    local base_path files initrd machine_id entry_token="" token
 
     if [[ -d /efi/Default ]] || [[ -d /boot/Default ]] || [[ -d /boot/efi/Default ]]; then
         machine_id="Default"
@@ -148,15 +148,20 @@ find_initrd_for_kernel_version() {
         machine_id="Default"
     fi
 
-    if [ -n "$machine_id" ]; then
+    if [[ -f /etc/kernel/entry-token ]]; then
+        read -r entry_token < /etc/kernel/entry-token || :
+    fi
+
+    for token in "$entry_token" "$machine_id"; do
+        [ -n "$token" ] || continue
         for base_path in /efi /boot /boot/efi; do
-            initrd="${base_path}/${machine_id}/${kernel_version}/initrd"
+            initrd="${base_path}/${token}/${kernel_version}/initrd"
             if [ -f "$initrd" ]; then
                 echo "$initrd"
                 return
             fi
         done
-    fi
+    done
 
     if [[ -f /lib/modules/${kernel_version}/initrd ]]; then
         echo "/lib/modules/${kernel_version}/initrd"
