@@ -48,6 +48,7 @@ _dracut() {
             --loginstall --uefi-stub --kernel-image --squash-compressor
             --sysroot --hostonly-mode --hostonly-nics --include --logfile
             --uefi-splash-image --sbat --add-confdir --compress-level --remove
+            --entry-token
             '
     )
 
@@ -65,6 +66,9 @@ _dracut() {
                 ;;
             -a | -m | -o | --add | --modules | --omit | --prefer)
                 comps=$(dracut --list-modules 2> /dev/null)
+                ;;
+            --entry-token)
+                comps="auto machine-id os-id os-image-id literal:"
                 ;;
             --compress-level)
                 comps="0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19"
