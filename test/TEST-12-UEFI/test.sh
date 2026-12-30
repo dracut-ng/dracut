@@ -150,6 +150,7 @@ build_gpt_disks() {
             --kernel-cmdline "$TEST_KERNEL_CMDLINE rd.shell=0" \
             --add-drivers 'squashfs' \
             --kver "$KVERSION" \
+            --kernel-image "$KIMAGE" \
             --uefi \
             "$TESTDIR"/gpt-dps.efi
         build_gpt_disk "$TESTDIR"/gpt-dps.efi "$TESTDIR"/gpt-dps.img "$(root_partition_type)"
@@ -161,6 +162,7 @@ build_gpt_disks() {
         --include "$TESTDIR"/20-root.conf /etc/cmdline.d/20-root.conf \
         --add-drivers 'squashfs' \
         --kver "$KVERSION" \
+        --kernel-image "$KIMAGE" \
         --uefi \
         "$TESTDIR"/gpt-root.efi
     build_gpt_disk "$TESTDIR"/gpt-root.efi "$TESTDIR"/gpt-root.img \
