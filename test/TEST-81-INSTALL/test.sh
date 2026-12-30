@@ -47,7 +47,8 @@ test_run() {
     printf '#!/bin/sh\nexit 0\n' > "$TESTDIR/host/bin/$hostname"
     chmod +x "$TESTDIR/host/bin/$hostname"
     mkdir "$TESTDIR/host-target"
-    DRACUT_INSTALL_PATH="$TESTDIR/host/bin" dracut-install ${DEBUG:+--debug} -D "$TESTDIR/host-target" -a "$hostname"
+    # Like dracut.sh, disable xattr copying: busybox cp lacks --preserve=xattr
+    DRACUT_NO_XATTR=1 DRACUT_INSTALL_PATH="$TESTDIR/host/bin" dracut-install ${DEBUG:+--debug} -D "$TESTDIR/host-target" -a "$hostname"
     [[ -f "$TESTDIR/host-target$TESTDIR/host/bin/$hostname" ]]
 }
 
