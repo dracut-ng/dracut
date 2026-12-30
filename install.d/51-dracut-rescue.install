@@ -17,7 +17,7 @@ if [[ "$KERNEL_INSTALL_IMAGE_TYPE" = "uki" ]]; then
     exit 0
 fi
 
-if [[ "$KERNEL_INSTALL_UKI_GENERATOR" = "dracut" ]]; then
+if [[ "$KERNEL_INSTALL_UKI_GENERATOR" = "dracut" || "$KERNEL_INSTALL_LAYOUT" = "uki" ]]; then
     # Rescue images currently not compatible with UKIs
     exit 0
 elif [[ "${KERNEL_INSTALL_INITRD_GENERATOR:-dracut}" != "dracut" ]]; then

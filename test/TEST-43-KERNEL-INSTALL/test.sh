@@ -80,6 +80,26 @@ test_setup() {
         echo "Error: rescue loader entry does not point to $CUSTOM_TOKEN/0-rescue/linux" >&2
         return 1
     fi
+
+    # With layout=uki, there is no entry directory for a rescue image. The plugin
+    # must do nothing instead of failing, which would leave the kernel without a
+    # UKI. A placeholder is enough here, so ukify is not needed.
+    UKI_TOKEN="uki-entry-token"
+    mkdir -p "$TESTDIR"/kernel-uki "$BOOT_ROOT"/EFI/Linux
+    printf "layout=uki\ninitrd_generator=dracut\nuki_generator=placeholder\n" > "$TESTDIR"/kernel-uki/install.conf
+    cat > "$TESTDIR"/kernel-uki/50-placeholder.install << 'EOF'
+#!/bin/sh
+[ "$1" != "add" ] || echo placeholder > "$KERNEL_INSTALL_STAGING_AREA"/uki.efi
+EOF
+    chmod +x "$TESTDIR"/kernel-uki/50-placeholder.install
+    plugin_dir=/usr/lib/kernel/install.d
+    KERNEL_INSTALL_CONF_ROOT="$TESTDIR"/kernel-uki \
+        KERNEL_INSTALL_PLUGINS="$TESTDIR/kernel-uki/50-placeholder.install $plugin_dir/51-dracut-rescue.install $plugin_dir/90-uki-copy.install" \
+        kernel-install add --entry-token "literal:$UKI_TOKEN" "$KVERSION" "$KIMAGE" || :
+    if [[ ! -e "$BOOT_ROOT/EFI/Linux/$UKI_TOKEN-$KVERSION.efi" ]]; then
+        echo "Error: kernel-install did not install the UKI with layout=uki and a rescue image enabled" >&2
+        return 1
+    fi
 }
 
 # shellcheck disable=SC1090
