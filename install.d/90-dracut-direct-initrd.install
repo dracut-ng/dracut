@@ -1,0 +1,61 @@
+#!/bin/bash
+
+# Install the initrd generated in the kernel-install staging area to
+# /boot/initramfs-<version>.img for boot loaders that expect it there (e.g.
+# GRUB with BLS entries written by its own kernel-install plugin).
+#
+# 50-dracut.install only writes the initrd to $KERNEL_INSTALL_STAGING_AREA.
+# For layout=bls, 90-loaderentry.install installs it next to the boot entry,
+# but nothing does the equivalent for layout=other. This plugin fills that
+# gap. It is installed by default only on Fedora and derivatives (see configure
+# --enable-direct-initrd and --disable-direct-initrd).
+
+COMMAND="${1:?}"
+KERNEL_VERSION="${2:?}"
+
+# Only act on layout=other; the bls and uki layouts are handled by systemd's
+# 90-loaderentry.install and 90-uki-copy.install.
+if [[ $KERNEL_INSTALL_LAYOUT != "other" ]]; then
+    exit 0
+fi
+
+# If KERNEL_INSTALL_MACHINE_ID is defined but empty, we must not touch /boot.
+if ! [[ ${KERNEL_INSTALL_MACHINE_ID-x} ]]; then
+    exit 0
+fi
+
+# A UKI embeds its initrd
+if [[ $KERNEL_INSTALL_IMAGE_TYPE == "uki" ]]; then
+    exit 0
+fi
+
+INITRD_DEST="/boot/initramfs-${KERNEL_VERSION}.img"
+
+case "$COMMAND" in
+    add)
+        INITRD_SRC="${KERNEL_INSTALL_STAGING_AREA:?}/initrd"
+        if [[ ! -f $INITRD_SRC ]]; then
+            [[ $KERNEL_INSTALL_VERBOSE == 1 ]] \
+                && echo "No initrd in the staging area, not installing $INITRD_DEST"
+            exit 0
+        fi
+
+        [[ $KERNEL_INSTALL_VERBOSE == 1 ]] \
+            && echo "Installing $INITRD_SRC as $INITRD_DEST"
+
+        # Write to a temporary file first so a failure (e.g. a full /boot)
+        # does not leave a truncated initrd behind.
+        if ! install -m 0600 "$INITRD_SRC" "${INITRD_DEST}.tmp" \
+            || ! mv -f "${INITRD_DEST}.tmp" "$INITRD_DEST"; then
+            rm -f "${INITRD_DEST}.tmp"
+            echo "Error: failed to install $INITRD_DEST" >&2
+            exit 1
+        fi
+        ;;
+    remove)
+        [[ $KERNEL_INSTALL_VERBOSE == 1 ]] && echo "Removing $INITRD_DEST"
+        rm -f -- "$INITRD_DEST"
+        ;;
+esac
+
+exit 0
