@@ -60,7 +60,7 @@ is_elf() {
 
 # Find a binary to be installed into the initrd. If we were not passed the full
 # path directly, search in the usual places to find the binary
-# (DRACUT_INSTALL_PATH if set, otherwise PATH).
+# (DRACUT_INSTALL_PATH if set and not empty, otherwise PATH).
 find_binary() {
     local _delim
     local _path
@@ -95,7 +95,7 @@ find_binary() {
             printf "%s\n" "${_path}"
             return 0
         fi
-    done <<< "${DRACUT_INSTALL_PATH-${PATH}}:"
+    done <<< "${DRACUT_INSTALL_PATH:-${PATH}}:"
     return 1
 }
 
