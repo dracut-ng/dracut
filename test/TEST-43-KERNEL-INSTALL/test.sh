@@ -56,10 +56,48 @@ test_setup() {
     cp "${basedir}"/dracut.conf.d/rescue/*.conf /run/initramfs/dracut.conf.d/
 
     # using kernell-install to invoke dracut
-    mkdir -p "$BOOT_ROOT/$TOKEN/$KVERSION" "$BOOT_ROOT/loader/entries" "$BOOT_ROOT/$TOKEN/0-rescue/loader/entries"
+    mkdir -p "$BOOT_ROOT/$TOKEN/$KVERSION" "$BOOT_ROOT/loader/entries"
     kernel-install add "$KVERSION" "$KIMAGE"
     if [[ ! -e "$BOOT_ROOT/$TOKEN/$KVERSION"/initrd ]]; then
         echo "Error: kernel-install failed to create $BOOT_ROOT/$TOKEN/$KVERSION/initrd" >&2
+        return 1
+    fi
+
+    # test with a custom entry token different from machine-id
+    CUSTOM_TOKEN="custom-entry-token"
+    mkdir -p "$BOOT_ROOT/$CUSTOM_TOKEN/$KVERSION"
+    kernel-install add --entry-token "literal:$CUSTOM_TOKEN" "$KVERSION" "$KIMAGE"
+    if [[ ! -e "$BOOT_ROOT/$CUSTOM_TOKEN/0-rescue/initrd" ]]; then
+        echo "Error: kernel-install failed to create rescue initrd with custom entry token at $BOOT_ROOT/$CUSTOM_TOKEN/0-rescue/initrd" >&2
+        return 1
+    fi
+    # the loader entry must use the entry token, not the machine-id
+    if [[ ! -e "$BOOT_ROOT/loader/entries/$CUSTOM_TOKEN-0-rescue.conf" ]]; then
+        echo "Error: rescue loader entry not created at entry-token path $BOOT_ROOT/loader/entries/$CUSTOM_TOKEN-0-rescue.conf" >&2
+        return 1
+    fi
+    if ! grep -q "^linux */$CUSTOM_TOKEN/0-rescue/linux" "$BOOT_ROOT/loader/entries/$CUSTOM_TOKEN-0-rescue.conf"; then
+        echo "Error: rescue loader entry does not point to $CUSTOM_TOKEN/0-rescue/linux" >&2
+        return 1
+    fi
+
+    # With layout=uki, there is no entry directory for a rescue image. The plugin
+    # must do nothing instead of failing, which would leave the kernel without a
+    # UKI. A placeholder is enough here, so ukify is not needed.
+    UKI_TOKEN="uki-entry-token"
+    mkdir -p "$TESTDIR"/kernel-uki "$BOOT_ROOT"/EFI/Linux
+    printf "layout=uki\ninitrd_generator=dracut\nuki_generator=placeholder\n" > "$TESTDIR"/kernel-uki/install.conf
+    cat > "$TESTDIR"/kernel-uki/50-placeholder.install << 'EOF'
+#!/bin/sh
+[ "$1" != "add" ] || echo placeholder > "$KERNEL_INSTALL_STAGING_AREA"/uki.efi
+EOF
+    chmod +x "$TESTDIR"/kernel-uki/50-placeholder.install
+    plugin_dir=/usr/lib/kernel/install.d
+    KERNEL_INSTALL_CONF_ROOT="$TESTDIR"/kernel-uki \
+        KERNEL_INSTALL_PLUGINS="$TESTDIR/kernel-uki/50-placeholder.install $plugin_dir/51-dracut-rescue.install $plugin_dir/90-uki-copy.install" \
+        kernel-install add --entry-token "literal:$UKI_TOKEN" "$KVERSION" "$KIMAGE" || :
+    if [[ ! -e "$BOOT_ROOT/EFI/Linux/$UKI_TOKEN-$KVERSION.efi" ]]; then
+        echo "Error: kernel-install did not install the UKI with layout=uki and a rescue image enabled" >&2
         return 1
     fi
 }
