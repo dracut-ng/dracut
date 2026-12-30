@@ -975,6 +975,19 @@ Requires the dracut 'nvmf' module.
     that the network interfaces generated from the NBFT will have regular
     interface names rather than ++nbft0++ etc. *This requires NetworkManager
     1.54.0 or higher*.
++
+Without _rd.nvmf.nm_, the network interfaces of the NBFT are renamed to
+++nbft0++ etc., except with the pre-OS model (see below):
++
+--
+* NetworkManager: _rd.nvmf.nm_ is the default if the nm-initrd-generator of
+  the initramfs can load libnvme (libnvme3.so.1 for nvme-cli 3). With
+  _rd.nvmf.nm=0_, the interfaces are renamed.
+* systemd-networkd: the interfaces keep their names. Their network
+  configuration matches them by MAC address, and VLAN interfaces on them are
+  named ++nbft0.10++ etc.
+* network-legacy: the interfaces are renamed.
+--
 
 **rd.nvmf.hostnqn=**__<hostNQN>__::
     NVMe host NQN to use
@@ -1000,6 +1013,18 @@ rd.nvmf.discover=fc,nn-0x201700a05634f5bf:pn-0x201900a05634f5bf,nn-0x200000109b5
     This special syntax determines that Fibre Channel autodiscovery
     is to be used rather than regular NVMe discovery. It takes precedence
     over all other _rd.nvmf.discover=_ arguments.
+
+If nvme-cli supports the pre-OS model (_nvme connect-all --owner=pre-os_,
+nvme-cli 3.3 and later), the nvmf module connects all controllers with the
+owner _pre-os_. nvme connects them with _ctrl_loss_tmo=-1_, so the kernel
+never gives them up, and records them in _/run/nvme/pre-os.conf.d_. In the
+real root, nvme-discoverd keeps these connections up; it never disconnects
+them.
+
+If the initramfs connected controllers with the owner _pre-os_, the system
+returns to the initramfs at shutdown, which disconnects them after the root
+filesystem is unmounted. nvme-cli 3.0 to 3.2 record NBFT connections with the
+owner _nbft_; they are disconnected the same way.
 
 NBD
 ~~~
