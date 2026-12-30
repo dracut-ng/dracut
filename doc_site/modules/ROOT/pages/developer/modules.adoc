@@ -38,36 +38,82 @@ structure:
 
 ----
 dracut_install_dir/modules.d/
-	00modname/
+	modname/
 		module-setup.sh
+		module.conf (optional)
 		<other files as needed by the hook>
 ----
 
-`00modname`::
-The name of the module prefixed by a two-digit numeric sort code.
+`modname`::
+The name of the module. For backwards compatibility, the name may be prefixed
+by a two-digit numeric sort code in the range 00 - 99.
 +
-The numeric code must be present and in the range of 00 - 99.
+Use `Before=` and `After=` directives in the `[Order]` section of `module.conf`
+instead of a numeric prefix to declare ordering requirements. Modules that are
+not ordered relative to each other are processed in ascending module name
+order.
 +
-NOTE: Range 00-09, 50-59 and 90-99 are reserved for out of tree
-(3rd party) dracut modules.
+NOTE: If a numeric prefix is used, range 00-09, 50-59 and 90-99 is reserved for
+out of tree (3rd party) dracut modules. The 50-59 range is recommended for out
+of tree modules, while range 90-99 is reserved for unusual dracut
+customizations.
++
+Processing order is important because the dracut install functions (which
+install files onto the initrd) refuse to overwrite already installed files.
+This makes it easy for an earlier module to override the functionality of a
+later module, so that you can have a distro or system specific module override
+or modify the functionality of a generic module without having to patch the
+more generic module.
 
-It is strongly recommended to use the 50-59 range for out of tree
-dracut modules. Range 90-99 are reserved for unusual
-dracut customizations for completeness, but using range 90-99
-is not recommended for out of tree dracut modules.
-
-Not using the 50-59 range for out of tree dracut modules
-will likely lead to unintended errors in the initramfs
-generation process as your dracut module will either run too
-early or too late in the generaiton process. You have been warned.
+`module.conf`::
+This optional file contains declarative module configuration using the
+INI-style syntax documented in `systemd.syntax(7)`. It is read as data and is
+never executed as shell code. Module ordering is declared in the `[Order]`
+section. Other sections are ignored by the ordering parser and can be used for
+other module metadata.
 +
-Modules with lower numbers are installed first.  This is important
-because the dracut install functions (which install files onto
-the initrd) refuse to overwrite already installed files. This makes
-it easy for an earlier module to override the functionality of a
-later module, so that you can have a distro or system specific
-module override or modify the functionality of a generic module
-without having to patch the more generic module.
+`Before=` lists whitespace-separated dracut module names that this module must
+be processed before, and `After=` lists modules that this module must be
+processed after. Directives can be repeated, in which case their lists are
+combined. Assigning an empty value resets the corresponding list. Whitespace
+around the equals sign is ignored. Empty lines, lines starting with `#` or `;`,
+and backslash line continuations are handled as described in
+`systemd.syntax(7)`.
++
+The virtual names `first` and `last` are reserved synchronization points.
+The `first` point precedes all normal modules and the `last` point follows
+them; neither virtual node is executed or installed as a module. Every module
+is implicitly ordered after `first` and before `last`, including modules with
+`module.conf`, unless explicit ordering dependencies place it outside those
+boundaries. Use `Before=first` to run before all normal modules or
+`After=last` to run after all normal modules. Modules that are otherwise
+incomparable are processed in ascending module name order. If multiple modules
+declare `Before=first` or `After=last`, declare their relative order with
+`Before=` or `After=` if needed.
++
+A module with `module.conf` ignores its numeric prefix for ordering; only the
+explicit `Before=` and `After=` dependencies and the default `first`/`last`
+boundaries apply, even if the file is empty or has no `[Order]` section.
+A module without `module.conf` maps prefixes 00-09 to `Before=first` and
+90-99 to `After=last`; all other prefixes and unnumbered modules use the
+default boundaries. Numeric prefixes do not affect the default name order.
+`first` and `last` are reserved and cannot be used as module names.
++
+----
+[Module]
+Description=Example dracut module
+
+[Order]
+Before=network
+After=systemd-udevd systemd-journald
+----
++
+The ordering directives control the order of the `cmdline()`, `config()`,
+`install()`, and `installkernel()` calls. The `dracut-module-order` helper
+builds one graph over all available modules; ordering declarations do not
+include other modules, but declarations from unselected modules still affect
+the graph. Only selected modules are executed. Unknown directives in `[Order]`
+are ignored with a warning. Dependency cycles are fatal.
 
 `module-setup.sh`::
 dracut sources this script to install the functionality that a
@@ -116,6 +162,12 @@ that it relies upon.
 +
 An example would be the nfs and iscsi modules, which rely on the network module
 to detect and configure network interfaces.
++
+Dependencies control inclusion only and do not imply ordering. Dracut evaluates
+`depends()` only for selected modules, in the module graph order. Each result
+is cached and reused when new modules are included. If a module requires its
+`depends()` function to run after another module, it must also declare an
+explicit `After=` constraint.
 
 Any other files in the module will not be touched by dracut directly.
 

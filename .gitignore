@@ -11,6 +11,7 @@ __pycache__/
 /dracut-extractinitrd
 /dracut-install
 /dracut-util
+/dracut-module-order
 /dracut.conf.d/*.conf
 /dracut.pc
 /src/dracut-cpio/target/
