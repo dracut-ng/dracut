@@ -310,10 +310,49 @@ test_sigpipe() {
     expect_exit_code 141 "$rc"
 }
 
+# Print a newc header for a regular file followed by its name, padded to 4 bytes
+newc_header() {
+    local name="$1"
+    local size="$2"
+    local namesize=$((${#name} + 1))
+
+    printf '070701%08X%08X%08X%08X%08X%08X%08X%08X%08X%08X%08X%08X%08X' \
+        1 $((0100644)) 0 0 1 0 "$size" 0 0 0 0 "$namesize" 0
+    printf '%s\0' "$name"
+    head -c $(((4 - (110 + namesize) % 4) % 4)) /dev/zero
+}
+
+test_offset_past_4gib() {
+    local rc
+
+    if ! command -v timeout &> /dev/null; then
+        echo "I: Skip testing a member that ends at 4 GiB because timeout is missing." >&2
+        return 0
+    fi
+
+    # The header and name of "b" end at offset 228 and its size is
+    # 4 GiB - 228, so its data ends at 4 GiB, past the end of this small
+    # file. Computed in 32 bits, the next header offset wrapped around to 0.
+    {
+        newc_header a 3
+        printf 'xyz\0'
+        newc_header b $((0x100000000 - 228))
+    } > "$TESTDIR/offset.img"
+
+    echo "I: Testing a member that ends at 4 GiB"
+    rc=0
+    timeout 60 dracut-extractinitrd ${DEBUG:+--debug} --list "$TESTDIR/offset.img" \
+        > /dev/null 2> "$TESTDIR/offset.err" || rc=$?
+    cat "$TESTDIR/offset.err" >&2
+    expect_exit_code 1 "$rc"
+    grep -q "unexpected EOF" "$TESTDIR/offset.err"
+}
+
 test_run() {
     if [[ ${V-} -ge 1 ]]; then
         echo "found dracut-extractinitrd: $(command -v dracut-extractinitrd)"
     fi
+    test_offset_past_4gib
     for compressor in no_compressor gzip bzip2 lzma xz lzop 'lz4 -l' zstd; do
         if ! command -v "${compressor%% *}" &> /dev/null; then
             echo "I: Skip testing with '$compressor' because the command is missing." >&2
