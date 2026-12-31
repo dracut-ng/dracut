@@ -70,7 +70,10 @@ install() {
     inst partx /sbin/partx
     inst mdadm /sbin/mdadm
 
-    if [[ $hostonly_cmdline == "yes" ]]; then
+    # The array UUIDs are stored on the arrays themselves, so unlike root= they
+    # are also correct if hostonly_cmdline was left unset because dracut runs in
+    # a chroot. Without them, no array is assembled at boot (rd.auto=0).
+    if [[ $hostonly_cmdline == "yes" ]] || [[ $hostonly && ! $hostonly_cmdline ]]; then
         local _raidconf
         _raidconf=$(cmdline)
         [[ $_raidconf ]] && printf "%s\n" "$_raidconf" >> "${initdir}/etc/cmdline.d/20-mdraid.conf"
