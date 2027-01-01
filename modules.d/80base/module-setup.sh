@@ -59,6 +59,9 @@ install() {
     # fallback when shell-interpreter is not included
     [ ! -e "${initdir}/bin/sh" ] && inst "/bin/sh"
 
+    # sulogin for the emergency shell
+    inst_multiple -o sulogin
+
     # add common users in /etc/passwd, it will be used by nfs/ssh currently
     # use password for hostonly images to facilitate secure sulogin in emergency console
     [[ $hostonly ]] && pwshadow='x'

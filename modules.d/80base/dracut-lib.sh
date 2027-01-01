@@ -896,7 +896,17 @@ _emergency_shell() {
         fi
         [ -c "$_ctty" ] || _ctty=/dev/tty1
         case "$(/usr/bin/setsid --help 2>&1)" in *--ctty*) CTTY="--ctty" ;; esac
-        setsid ${CTTY:+"${CTTY}"} /bin/sh -i -l 0<> "$_ctty" 1<> "$_ctty" 2<> "$_ctty"
+        # ask for the root password with sulogin, as dracut-emergency does with systemd
+        set -- /bin/sh -i -l
+        if command -v sulogin > /dev/null; then
+            if RD_DEBUG='' getargbool 0 SYSTEMD_SULOGIN_FORCE; then
+                # allows passwordless logins if root account is locked.
+                set -- sulogin -e
+            else
+                set -- sulogin
+            fi
+        fi
+        setsid ${CTTY:+"${CTTY}"} "$@" 0<> "$_ctty" 1<> "$_ctty" 2<> "$_ctty"
     fi
 }
 
