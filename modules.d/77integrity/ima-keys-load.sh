@@ -4,8 +4,8 @@ SECURITYFSDIR="/sys/kernel/security"
 IMASECDIR="${SECURITYFSDIR}/ima"
 IMACONFIG="${NEWROOT}/etc/sysconfig/ima"
 
-# shellcheck source=modules.d/77integrity/ima-lib.sh
-. /lib/ima-lib.sh
+# shellcheck source=modules.d/76masterkey/masterkey-lib.sh
+. /lib/masterkey-lib.sh
 
 load_x509_keys() {
     KEYRING_ID=$1

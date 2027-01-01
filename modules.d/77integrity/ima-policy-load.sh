@@ -10,8 +10,8 @@ IMASECDIR="${SECURITYFSDIR}/ima"
 IMACONFIG="${NEWROOT}/etc/sysconfig/ima"
 IMAPOLICY="/etc/sysconfig/ima-policy"
 
-# shellcheck source=modules.d/77integrity/ima-lib.sh
-. /lib/ima-lib.sh
+# shellcheck source=modules.d/76masterkey/masterkey-lib.sh
+. /lib/masterkey-lib.sh
 
 load_ima_policy() {
     # check kernel support for IMA

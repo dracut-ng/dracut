@@ -13,8 +13,8 @@ EVMKEYTYPE="encrypted"
 EVMKEYID=""
 EVM_ACTIVATION_BITS=0
 
-# shellcheck source=modules.d/77integrity/ima-lib.sh
-. /lib/ima-lib.sh
+# shellcheck source=modules.d/76masterkey/masterkey-lib.sh
+. /lib/masterkey-lib.sh
 
 # The following variables can be set in /etc/sysconfig/evm:
 # EVMKEY: path to the symmetric key; defaults to /etc/keys/evm-trusted.blob

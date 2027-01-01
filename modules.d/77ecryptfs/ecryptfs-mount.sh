@@ -13,6 +13,9 @@ ECRYPTFSKEYID=""
 ECRYPTFSSRCDIR="/secret"
 ECRYPTFS_EXTRA_MOUNT_OPTS=""
 
+# shellcheck source=modules.d/76masterkey/masterkey-lib.sh
+. /lib/masterkey-lib.sh
+
 load_ecryptfs_key() {
     # override the eCryptfs key path name from the 'ecryptfskey=' parameter in the kernel
     # command line
@@ -39,7 +42,7 @@ load_ecryptfs_key() {
     read -r KEYBLOB < "${ECRYPTFSKEYPATH}"
 
     # load the eCryptfs encrypted key blob
-    if ! ECRYPTFSKEYID=$(keyctl add ${ECRYPTFSKEYTYPE} ${ECRYPTFSKEYDESC} "load ${KEYBLOB}" @u); then
+    if ! ECRYPTFSKEYID=$(keyctl add "${ECRYPTFSKEYTYPE}" "${ECRYPTFSKEYDESC}" "load ${KEYBLOB}" @u); then
         info "eCryptfs: failed to load the eCryptfs key: ${ECRYPTFSKEYDESC}"
         return 1
     fi
@@ -59,9 +62,8 @@ unload_ecryptfs_key() {
 
 mount_ecryptfs() {
     # read the configuration from the config file
-    # shellcheck disable=SC1090
-    [ -f "${ECRYPTFSCONFIG}" ] \
-        && . "${ECRYPTFSCONFIG}"
+    read_untrusted_key_value_file "${ECRYPTFSCONFIG}" ECRYPTFSKEY ECRYPTFSKEYTYPE ECRYPTFSKEYDESC \
+        ECRYPTFSSRCDIR ECRYPTFSDSTDIR ECRYPTFS_EXTRA_MOUNT_OPTS
 
     # load the eCryptfs encrypted key
     load_ecryptfs_key || return 1
@@ -81,7 +83,7 @@ mount_ecryptfs() {
 
     # mount the eCryptfs filesystem
     info "Mounting the configured eCryptfs filesystem"
-    mount -i -t ecryptfs -o${ECRYPTFS_MOUNT_OPTS} "${ECRYPTFSSRCMNT}" "${ECRYPTFSDSTMNT}" > /dev/null || {
+    mount -i -t ecryptfs -o"${ECRYPTFS_MOUNT_OPTS}" "${ECRYPTFSSRCMNT}" "${ECRYPTFSDSTMNT}" > /dev/null || {
         info "eCryptfs: mount of the eCryptfs filesystem failed"
         return 1
     }
