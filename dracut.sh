@@ -567,9 +567,16 @@ if [[ $append_args_l == "yes" ]]; then
     fi
 
     # prepend previous parameters to current command line args
+    # The parameters come from the image: split them into words, but do not eval them.
     if [[ $rebuild_param ]]; then
-        TEMP="$rebuild_param $TEMP"
+        if ! xargs printf '' <<< "$rebuild_param" > /dev/null 2>&1; then
+            echo "Image '$rebuild_file' has malformed rebuild information"
+            exit 1
+        fi
+        mapfile -d '' _rebuild_args < <(xargs printf '%s\0' <<< "$rebuild_param")
         eval set -- "$TEMP"
+        set -- "${_rebuild_args[@]}" "$@"
+        unset _rebuild_args
         rearrange_params "$@"
     fi
 fi
