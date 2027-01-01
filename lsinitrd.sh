@@ -413,7 +413,13 @@ unpack_files() {
                 ((ret += $?))
                 ;;
             */erofs-root.img)
-                cp -rf "$SQUASH_EXTRACT/erofs-root" .
+                # Do not merge into an erofs-root that the cpio archive already created.
+                if [[ -e erofs-root || -L erofs-root ]]; then
+                    echo "lsinitrd: erofs-root already exists, not unpacking erofs-root.img" >&2
+                    ((ret += 1))
+                else
+                    cp -rf "$SQUASH_EXTRACT/erofs-root" .
+                fi
                 ;;
         esac
     fi
