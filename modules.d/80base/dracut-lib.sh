@@ -406,6 +406,15 @@ source_hook() {
     done
 }
 
+# initqueue_timed_out
+#
+# True once the initqueue main loop has retried for rd.retry seconds. For
+# initqueue/finished hooks of devices that are waited for, but are not needed
+# to boot (see wait_for_dev -o).
+initqueue_timed_out() {
+    [ "${main_loop:-0}" -ge "${RDRETRY:-360}" ]
+}
+
 check_finished() {
     local f rc=0
     for f in $(list_hooks "initqueue/finished"); do

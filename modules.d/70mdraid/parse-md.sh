@@ -35,7 +35,8 @@ else
         done
         for uuid in $MD_UUID; do
             uuid="$(expr substr "$uuid" 1 8):$(expr substr "$uuid" 9 8):$(expr substr "$uuid" 17 8):$(expr substr "$uuid" 25 8)"
-            wait_for_dev "/dev/disk/by-id/md-uuid-${uuid}"
+            # optional: a stale rd.md.uuid= must not stop the boot
+            wait_for_dev -o "/dev/disk/by-id/md-uuid-${uuid}"
         done
     fi
 fi
